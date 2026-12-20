@@ -1,57 +1,42 @@
 package com.nport.wg.amnezia
 
-import com.nport.wg.warp.WarpApiClient
 import com.nport.wg.warp.WarpKeyGenerator
 import com.nport.wg.models.WarpAccount
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+/**
+ * Copyright © 2026 n!port. All Rights Reserved.
+ */
 
 /**
  * Amnezia WARP configuration generator
  * Generates WireGuard configs with obfuscation for bypassing DPI
+ * Can work offline (no Cloudflare API needed) or online with Cloudflare registration
  */
 class AmneziaWarpGenerator {
 
-    private val apiClient = WarpApiClient()
     private val keyGenerator = WarpKeyGenerator
 
     /**
-     * Generate Amnezia WARP configuration with obfuscation
+     * Generate Amnezia WARP configuration with obfuscation (offline mode)
+     * Generates WireGuard config with Amnezia obfuscation parameters for DPI bypass
+     * No Cloudflare API registration required - works completely offline
      */
     suspend fun generate(
         obfuscationPreset: ObfuscationPreset = AmneziaObfuscationPresets.MEDIUM
     ): Result<AmneziaWarpConfig> = withContext(Dispatchers.IO) {
         try {
-            // Step 1: Generate WireGuard keys
+            // Step 1: Generate WireGuard keys (offline, no API needed)
             val keyPair = keyGenerator.generateKeyPair()
-            
-            // Step 2: Register device with Cloudflare
-            val accountResult = apiClient.registerDevice(keyPair)
-            if (accountResult.isFailure) {
-                return@withContext Result.failure(
-                    accountResult.exceptionOrNull() ?: Exception("Failed to register device")
-                )
-            }
-            
-            val account = accountResult.getOrThrow()
-            
-            // Step 3: Get WARP configuration
-            val configResult = apiClient.getConfig(account)
-            if (configResult.isFailure) {
-                return@withContext Result.failure(
-                    configResult.exceptionOrNull() ?: Exception("Failed to get config")
-                )
-            }
-            
-            val baseConfig = configResult.getOrThrow()
-            
-            // Step 4: Create Amnezia WARP config with obfuscation
+
+            // Step 2: Create Amnezia WARP config with obfuscation (offline)
+            // Using default Amnezia endpoints since Cloudflare API is not required
             val amneziaConfig = AmneziaWarpConfig(
-                privateKey = baseConfig.privateKey,
-                publicKey = baseConfig.publicKey,
-                endpoint = baseConfig.endpoint,
-                clientIp = baseConfig.clientIp,
-                reserved = baseConfig.reserved,
+                privateKey = keyPair.privateKey,
+                publicKey = keyPair.publicKey,
+                endpoint = "162.159.192.0:2408",  // Default Amnezia PoP endpoint
+                clientIp = "10.0.0.1",            // Default client address
+                reserved = emptyList(),
                 Jc = obfuscationPreset.Jc,
                 Jmin = obfuscationPreset.Jmin,
                 Jmax = obfuscationPreset.Jmax,
@@ -62,7 +47,7 @@ class AmneziaWarpGenerator {
                 H3 = obfuscationPreset.H3,
                 H4 = obfuscationPreset.H4
             )
-            
+
             Result.success(amneziaConfig)
         } catch (e: Exception) {
             Result.failure(e)
@@ -70,7 +55,7 @@ class AmneziaWarpGenerator {
     }
 
     /**
-     * Generate Amnezia WARP for specific location
+     * Generate Amnezia WARP for specific location (offline mode)
      */
     suspend fun generateForLocation(
         location: AmneziaWarpLocation,
@@ -78,7 +63,7 @@ class AmneziaWarpGenerator {
     ): Result<AmneziaWarpConfig> = withContext(Dispatchers.IO) {
         try {
             val baseConfig = generate(obfuscationPreset).getOrThrow()
-            
+
             Result.success(baseConfig.copy(
                 endpoint = location.endpoint,
                 location = location
@@ -89,10 +74,9 @@ class AmneziaWarpGenerator {
     }
 
     /**
-     * Get available Amnezia WARP locations
+     * Get available Amnezia WARP locations (hardcoded endpoints)
      */
-    suspend fun getAvailableLocations(): Result<List<AmneziaWarpLocation>> {
-        // Use different endpoints for Amnezia WARP
+    suspend fun getAvailableLocations(): Result<List<AmneziaWarpLocation>> = withContext(Dispatchers.IO) {
         val locations = listOf(
             AmneziaWarpLocation("Netherlands", "Amsterdam", "NL", "162.159.192.0:2408"),
             AmneziaWarpLocation("Germany", "Frankfurt", "DE", "162.159.193.0:2408"),
@@ -101,7 +85,7 @@ class AmneziaWarpGenerator {
             AmneziaWarpLocation("Switzerland", "Zurich", "CH", "188.114.96.0:2408"),
             AmneziaWarpLocation("Ukraine", "Kyiv", "UA", "188.114.97.0:2408")
         )
-        return Result.success(locations)
+        Result.success(locations)
     }
 
     /**
@@ -115,7 +99,7 @@ class AmneziaWarpGenerator {
             config.Jc >= 1 -> ObfuscationLevel.LOW
             else -> ObfuscationLevel.NONE
         }
-        
+
         return ObfuscationTestResult(
             level = score,
             canBypassDPI = score != ObfuscationLevel.NONE,

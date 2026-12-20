@@ -1,6 +1,10 @@
 @file:Suppress("UnstableApiUsage")
 
 val pkg: String = providers.gradleProperty("wireguardPackageName").get()
+val releaseKeystoreFile = file("release.keystore")
+val releaseStorePassword: String? = System.getenv("NPORT_KEYSTORE_PASSWORD")?.takeIf { it.isNotBlank() } ?: providers.gradleProperty("nportKeyStorePassword").orNull
+val releaseKeyAlias: String = System.getenv("NPORT_KEY_ALIAS")?.takeIf { it.isNotBlank() } ?: providers.gradleProperty("nportKeyAlias").orNull ?: "nportwg"
+val releaseKeyPassword: String? = System.getenv("NPORT_KEY_PASSWORD")?.takeIf { it.isNotBlank() } ?: providers.gradleProperty("nportKeyPassword").orNull ?: releaseStorePassword
 
 plugins {
     alias(libs.plugins.android.application)
@@ -18,6 +22,7 @@ android {
     defaultConfig {
         applicationId = pkg
         minSdk = 24
+        targetSdk = 36
         versionCode = providers.gradleProperty("wireguardVersionCode").get().toInt()
         versionName = providers.gradleProperty("wireguardVersionName").get()
         buildConfigField("int", "MIN_SDK_VERSION", minSdk.toString())
@@ -28,17 +33,13 @@ android {
         isCoreLibraryDesugaringEnabled = true
     }
     signingConfigs {
-        getByName("debug") {
-            storeFile = file("debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
-        }
-        create("release") {
-            storeFile = file("release.keystore")
-            storePassword = "nportwg"
-            keyAlias = "nportwg"
-            keyPassword = "nportwg"
+        if (releaseKeystoreFile.exists() && releaseStorePassword != null) {
+            create("release") {
+                storeFile = releaseKeystoreFile
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
         }
     }
     buildTypes {
@@ -46,7 +47,9 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles("proguard-android-optimize.txt")
-            signingConfig = signingConfigs.getByName("release")
+            if (signingConfigs.findByName("release") != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             packaging {
                 resources {
                     excludes += "DebugProbesKt.bin"

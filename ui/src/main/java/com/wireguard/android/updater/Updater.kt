@@ -1,10 +1,14 @@
 /*
  * Copyright © 2017-2025 WireGuard LLC. All Rights Reserved.
+ * Copyright © 2026 n!port. All Rights Reserved.
  * SPDX-License-Identifier: Apache-2.0
  */
 package com.wireguard.android.updater
 
 import android.Manifest
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -19,7 +23,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
 import com.wireguard.android.Application
 import com.wireguard.android.BuildConfig
-import com.wireguard.android.activity.MainActivity
+import com.wireguard.android.R
 import com.wireguard.android.util.UserKnobs
 import com.wireguard.android.util.applicationScope
 import kotlinx.coroutines.CoroutineScope
@@ -152,7 +156,7 @@ object Updater {
                 throw InvalidParameterException("Version has no parts")
             parts = ULongArray(strParts.size)
             for (i in parts.indices) {
-                parts[i] = strParts[i].toULong()
+                parts[i] = strParts[i].takeWhile { it.isDigit() }.toULongOrNull() ?: 0UL
             }
         }
 
@@ -373,11 +377,8 @@ object Updater {
 
         val context = Application.get()
 
-        /* Hello copy and paste artist! Before you go remove these next two lines,
-         * I kindly ask that you actually think about what you're doing more globally,
-         * and instead remove this entire file from your project. Thank you very much! */
         if (!context.packageName.startsWith("com.wireguard."))
-            throw RuntimeException("Too much code got copy and pasted")
+            return
 
         if (installerIsGooglePlay(context))
             return
@@ -462,11 +463,36 @@ object Updater {
             if (installer(context) != context.packageName)
                 return
 
-            /* TODO: does not work because of restrictions placed on broadcast receivers. */
-            val start = Intent(context, MainActivity::class.java)
-            start.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            start.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            context.startActivity(start)
+            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val channelId = "nportwg_update_channel"
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val channel = NotificationChannel(
+                    channelId,
+                    "n!port WG Updates",
+                    NotificationManager.IMPORTANCE_LOW
+                ).apply {
+                    description = "Notifications about n!port WG updates"
+                    setShowBadge(false)
+                }
+                manager.createNotificationChannel(channel)
+                val builder = Notification.Builder(context, channelId).apply {
+                    setContentTitle("n!port WG обновлено")
+                    setContentText("Приложение успешно обновлено. Откройте приложение, чтобы применить изменения.")
+                    setSmallIcon(R.drawable.ic_launcher_foreground)
+                    setAutoCancel(true)
+                }
+                manager.notify(1001, builder.build())
+            } else {
+                @Suppress("DEPRECATION")
+                val builder = Notification.Builder(context).apply {
+                    setContentTitle("n!port WG обновлено")
+                    setContentText("Приложение успешно обновлено. Откройте приложение, чтобы применить изменения.")
+                    setSmallIcon(R.drawable.ic_launcher_foreground)
+                    setAutoCancel(true)
+                }
+                @Suppress("DEPRECATION")
+                manager.notify(1001, builder.build())
+            }
         }
     }
 }

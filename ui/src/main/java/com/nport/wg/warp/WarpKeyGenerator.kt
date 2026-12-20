@@ -7,7 +7,7 @@ import org.bouncycastle.crypto.params.X25519KeyGenerationParameters
 import org.bouncycastle.crypto.params.X25519PrivateKeyParameters
 import org.bouncycastle.crypto.params.X25519PublicKeyParameters
 import java.security.SecureRandom
-import java.util.Base64
+import android.util.Base64
 
 /**
  * Generates WireGuard keys (Curve25519/X25519)
@@ -30,8 +30,8 @@ object WarpKeyGenerator {
         val publicKey = keyPair.public as X25519PublicKeyParameters
         
         return KeyPair(
-            privateKey = Base64.getEncoder().withoutPadding().encodeToString(privateKey.encoded),
-            publicKey = Base64.getEncoder().withoutPadding().encodeToString(publicKey.encoded)
+            privateKey = Base64.encodeToString(privateKey.encoded, Base64.NO_WRAP or Base64.NO_PADDING),
+            publicKey = Base64.encodeToString(publicKey.encoded, Base64.NO_WRAP or Base64.NO_PADDING)
         )
     }
 

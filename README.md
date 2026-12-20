@@ -2,7 +2,7 @@
 
 **Modern VPN client with WARP & VLESS support for Android & Windows**
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://opensource.org/licenses/MIT)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 
 ## 🚀 Features
 
@@ -55,7 +55,7 @@ Highlight: `#34D0B6`
 
 ## 📄 License
 
-MIT License — see [LICENSE](LICENSE) for details.
+Apache License 2.0 — see [COPYING](COPYING) for details. Bundled `wireguard-tools` remains under GPL-2.0 (see `tunnel/tools/wireguard-tools/COPYING`).
 
 Based on [WireGuard Android](https://github.com/WireGuard/wireguard-android)
 

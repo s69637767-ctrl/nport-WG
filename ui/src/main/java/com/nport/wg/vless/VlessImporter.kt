@@ -1,7 +1,8 @@
 package com.nport.wg.vless
 
-import android.net.Uri
-import android.util.Log
+import android.util.Base64
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.URL
 
@@ -35,14 +36,18 @@ class VlessImporter {
      * Import VLESS from subscription URL
      * Returns list of VLESS configurations
      */
-    suspend fun fromSubscription(subscriptionUrl: String): Result<List<VlessConfig>> {
-        return try {
+    suspend fun fromSubscription(subscriptionUrl: String): Result<List<VlessConfig>> = withContext(Dispatchers.IO) {
+        return@withContext try {
             val url = URL(subscriptionUrl)
-            val content = url.readText()
+            val connection = url.openConnection().apply {
+                connectTimeout = 15000
+                readTimeout = 15000
+            }
+            val content = connection.getInputStream().bufferedReader().use { it.readText() }
             
             // Try to parse as base64 encoded list
             val configs = try {
-                val decoded = String(java.util.Base64.getDecoder().decode(content.trim()))
+                val decoded = String(Base64.decode(content.trim(), Base64.DEFAULT))
                 decoded.lines()
                     .filter { it.startsWith("vless://") }
                     .mapNotNull { VlessConfig.fromUri(it) }

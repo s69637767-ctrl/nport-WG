@@ -39,17 +39,29 @@ data class VlessConfig(
                 val name = if (parts.size > 1) java.net.URLDecoder.decode(parts[1], "UTF-8") else ""
                 
                 // Parse uuid@server:port
-                val atIndex = mainPart.indexOf('@')
-                val uuid = mainPart.substring(0, atIndex)
+                val queryIndex = mainPart.indexOf('?')
+                val authority = if (queryIndex != -1) mainPart.substring(0, queryIndex) else mainPart
+                val atIndex = authority.lastIndexOf('@')
+                if (atIndex == -1) return null
+                val uuid = authority.substring(0, atIndex)
                 
-                val serverPort = mainPart.substring(atIndex + 1)
-                val colonIndex = serverPort.lastIndexOf(':')
-                val server = serverPort.substring(0, colonIndex)
-                val port = serverPort.substring(colonIndex + 1).toIntOrNull() ?: 443
+                val serverPort = authority.substring(atIndex + 1)
+                val server: String
+                val port: Int
+                if (serverPort.startsWith("[")) {
+                    val closeBracket = serverPort.indexOf(']')
+                    if (closeBracket == -1) return null
+                    server = serverPort.substring(1, closeBracket)
+                    port = serverPort.substring(closeBracket + 1).removePrefix(":").toIntOrNull() ?: 443
+                } else {
+                    val colonIndex = serverPort.lastIndexOf(':')
+                    if (colonIndex == -1) return null
+                    server = serverPort.substring(0, colonIndex)
+                    port = serverPort.substring(colonIndex + 1).toIntOrNull() ?: 443
+                }
                 
                 // Parse parameters
                 val params = mutableMapOf<String, String>()
-                val queryIndex = mainPart.indexOf('?')
                 if (queryIndex != -1) {
                     val queryString = mainPart.substring(queryIndex + 1)
                     queryString.split("&").forEach { param ->

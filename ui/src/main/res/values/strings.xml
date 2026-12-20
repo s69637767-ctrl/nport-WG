@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?><!--
   ~ n!port WG - Modern VPN client with WARP & VLESS support
+  ~ Copyright © 2017-2025 WireGuard LLC. All Rights Reserved.
   ~ Copyright © 2026 n!port. All Rights Reserved.
-  ~ SPDX-License-Identifier: MIT
+  ~ SPDX-License-Identifier: Apache-2.0
   -->
 <resources>
     <plurals name="delete_error">
@@ -283,4 +284,8 @@
     <string name="vless_import_success">VLESS успешно импортирован</string>
     <string name="vless_import_error">Ошибка импорта VLESS: %s</string>
     <string name="vless_config_error">Ошибка конфигурации VLESS</string>
+    <string name="toggle">Toggle</string>
+    <string name="on">On</string>
+    <string name="off">Off</string>
+    <string name="add_tunnel">Add tunnel</string>
 </resources>

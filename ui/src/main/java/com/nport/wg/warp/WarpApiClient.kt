@@ -1,8 +1,12 @@
 package com.nport.wg.warp
 
+import android.util.Base64
 import android.util.Log
 import com.nport.wg.models.WarpAccount
 import com.nport.wg.models.WarpConfig
+/**
+ * Copyright © 2026 n!port. All Rights Reserved.
+ */
 import com.nport.wg.models.WarpLocation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -130,16 +134,24 @@ class WarpApiClient {
             val json = JSONObject(response)
             Log.d(TAG, "Config received successfully")
 
+            val configJson = json.getJSONObject("config")
+            val clientIp = configJson.getJSONObject("interface").let { iface ->
+                val addresses = iface.opt("addresses")
+                when (addresses) {
+                    is JSONObject -> addresses.optString("v4").ifEmpty { addresses.optString("v6") }
+                    is String -> addresses
+                    else -> ""
+                }
+            }
+            if (clientIp.isEmpty()) {
+                return@withContext Result.failure(Exception("WARP config has no client address"))
+            }
             val config = WarpConfig(
                 privateKey = account.privateKey,
-                publicKey = json.getJSONObject("config").getJSONObject("peers")
-                    .getJSONArray("peers").getJSONObject(0)
+                publicKey = configJson.getJSONArray("peers").getJSONObject(0)
                     .getString("public_key"),
                 endpoint = WARP_ENDPOINTS.random(),
-                clientIp = json.getJSONObject("config").getJSONObject("interface")
-                    .getString("addresses").let {
-                        JSONObject(it).getJSONArray("v4").getString(0)
-                    },
+                clientIp = clientIp,
                 reserved = extractReserved(json)
             )
 
@@ -193,11 +205,14 @@ class WarpApiClient {
 
     private fun extractReserved(json: JSONObject): List<Int> {
         return try {
-            val reservedJson = json.getJSONObject("config").getJSONObject("client_id")
+            val clientId = json.getJSONObject("config").optString("client_id")
+            if (clientId.isEmpty()) return emptyList()
+            val bytes = Base64.decode(clientId, Base64.DEFAULT)
+            if (bytes.size < 3) return emptyList()
             listOf(
-                reservedJson.getInt("0"),
-                reservedJson.getInt("1"),
-                reservedJson.getInt("2")
+                bytes[0].toInt() and 0xFF,
+                bytes[1].toInt() and 0xFF,
+                bytes[2].toInt() and 0xFF
             )
         } catch (e: Exception) {
             emptyList()
