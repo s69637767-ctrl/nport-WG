@@ -481,7 +481,8 @@ object Updater {
                     setSmallIcon(R.drawable.ic_launcher_foreground)
                     setAutoCancel(true)
                 }
-                manager.notify(1001, builder.build())
+                if (manager.areNotificationsEnabled())
+                    manager.notify(1001, builder.build())
             } else {
                 @Suppress("DEPRECATION")
                 val builder = Notification.Builder(context).apply {
@@ -491,7 +492,8 @@ object Updater {
                     setAutoCancel(true)
                 }
                 @Suppress("DEPRECATION")
-                manager.notify(1001, builder.build())
+                if (manager.areNotificationsEnabled())
+                    manager.notify(1001, builder.build())
             }
         }
     }
