@@ -7,16 +7,14 @@ import android.content.Context
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
-import android.widget.ArrayAdapter
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.wireguard.android.R
 import com.wireguard.android.databinding.WarpGeneratorDialogBinding
-import com.nport.wg.amnezia.AmneziaWarpLocation
+import com.wireguard.android.fragment.ConfigNamingDialogFragment
 import com.nport.wg.amnezia.ObfuscationLevel
 import kotlinx.coroutines.launch
 
@@ -24,18 +22,16 @@ class WarpGeneratorDialogFragment : DialogFragment() {
 
     private var _binding: WarpGeneratorDialogBinding? = null
     private val binding get() = _binding!!
-    
+
     private val viewModel: WarpGeneratorViewModel by viewModels()
-    private var selectedLocation: AmneziaWarpLocation? = null
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         _binding = WarpGeneratorDialogBinding.inflate(LayoutInflater.from(requireContext()))
-        
+
         setupObfuscationRadioGroup()
-        setupLocationSpinner()
         setupGenerateButton()
         observeState()
-        
+
         return MaterialAlertDialogBuilder(requireContext())
             .setView(binding.root)
             .create()
@@ -53,29 +49,9 @@ class WarpGeneratorDialogFragment : DialogFragment() {
         }
     }
 
-    private fun setupLocationSpinner() {
-        lifecycleScope.launch {
-            viewModel.locations.collect { locations ->
-                if (locations.isNotEmpty()) {
-                    val adapter = ArrayAdapter(
-                        requireContext(),
-                        android.R.layout.simple_spinner_item,
-                        listOf("Auto (Nearest)") + locations.map { "${it.country} - ${it.city}" }
-                    )
-                    adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-                    binding.locationSpinner.adapter = adapter
-                }
-            }
-        }
-    }
-
     private fun setupGenerateButton() {
         binding.generateButton.setOnClickListener {
-            val position = binding.locationSpinner.selectedItemPosition
-            selectedLocation = if (position == 0) null else {
-                viewModel.locations.value.getOrNull(position - 1)
-            }
-            viewModel.generateConfig(selectedLocation)
+            viewModel.generateConfig()
         }
     }
 
@@ -91,28 +67,27 @@ class WarpGeneratorDialogFragment : DialogFragment() {
                     is WarpUiState.Loading -> {
                         binding.progressBar.visibility = View.VISIBLE
                         binding.statusText.visibility = View.VISIBLE
-                        binding.statusText.text = "Generating Amnezia WARP configuration..."
+                        binding.statusText.text = getString(R.string.amnezia_warp_generating)
                         binding.generateButton.isEnabled = false
                     }
                     is WarpUiState.Success -> {
                         binding.progressBar.visibility = View.GONE
+                        binding.statusText.visibility = View.GONE
                         binding.generateButton.isEnabled = true
-                        
+
                         val config = state.config.toAmneziaConfig()
                         copyToClipboard(config)
-                        
-                        showSuccessDialog(
-                            config = config,
-                            obfuscationLevel = state.obfuscationTest.level,
-                            canBypassDPI = state.obfuscationTest.canBypassDPI,
-                            recommendation = state.obfuscationTest.recommendation
-                        )
+                        showSuccessDialog(config)
                     }
                     is WarpUiState.Error -> {
                         binding.progressBar.visibility = View.GONE
                         binding.statusText.visibility = View.GONE
                         binding.generateButton.isEnabled = true
-                        Toast.makeText(requireContext(), state.message, Toast.LENGTH_LONG).show()
+                        Toast.makeText(
+                            requireContext(),
+                            getString(R.string.amnezia_warp_error, state.message),
+                            Toast.LENGTH_LONG
+                        ).show()
                     }
                 }
             }
@@ -121,44 +96,25 @@ class WarpGeneratorDialogFragment : DialogFragment() {
 
     private fun copyToClipboard(text: String) {
         val clipboard = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        val clip = ClipData.newPlainText("Amnezia WARP Config", text)
+        val clip = ClipData.newPlainText("WARP config", text)
         clipboard.setPrimaryClip(clip)
     }
 
-    private fun showSuccessDialog(
-        config: String,
-        obfuscationLevel: ObfuscationLevel,
-        canBypassDPI: Boolean,
-        recommendation: String
-    ) {
-        val levelEmoji = when (obfuscationLevel) {
-            ObfuscationLevel.HIGH -> "🟢"
-            ObfuscationLevel.MEDIUM -> "🟡"
-            ObfuscationLevel.LOW -> "🟠"
-            ObfuscationLevel.NONE -> "🔴"
-        }
-        
-        val message = """
-            $levelEmoji Obfuscation: ${obfuscationLevel.name}
-            
-            DPI Bypass: ${if (canBypassDPI) "✅ Yes" else "❌ No"}
-            
-            $recommendation
-
-            Configuration copied to clipboard.
-            Use "Import Tunnel from Clipboard" to create a tunnel.
-        """.trimIndent()
-
+    private fun showSuccessDialog(config: String) {
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Amnezia WARP Generated")
-            .setMessage(message)
-            .setPositiveButton("OK") { dialog, _ ->
-                dialog.dismiss()
+            .setTitle(R.string.amnezia_warp_success)
+            .setMessage(R.string.warp_generated_message)
+            .setPositiveButton(R.string.create_tunnel) { _, _ ->
+                val fragmentManager = parentFragmentManager
+                dismiss()
+                ConfigNamingDialogFragment.newInstance(config, R.string.create_tunnel)
+                    .show(fragmentManager, null)
             }
-            .setNeutralButton("Copy Again") { _, _ ->
+            .setNeutralButton(R.string.copy_config) { _, _ ->
                 copyToClipboard(config)
-                Toast.makeText(requireContext(), "Copied to clipboard", Toast.LENGTH_SHORT).show()
+                Toast.makeText(requireContext(), R.string.warp_copied_to_clipboard, Toast.LENGTH_SHORT).show()
             }
+            .setNegativeButton(android.R.string.cancel, null)
             .show()
     }
 

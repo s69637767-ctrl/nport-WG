@@ -1,13 +1,9 @@
 package com.nport.wg.warp
 
-import org.bouncycastle.crypto.AsymmetricCipherKeyPair
-import org.bouncycastle.crypto.agreement.X25519Agreement
-import org.bouncycastle.crypto.generators.X25519KeyPairGenerator
-import org.bouncycastle.crypto.params.X25519KeyGenerationParameters
+import android.util.Base64
 import org.bouncycastle.crypto.params.X25519PrivateKeyParameters
 import org.bouncycastle.crypto.params.X25519PublicKeyParameters
 import java.security.SecureRandom
-import android.util.Base64
 
 /**
  * Generates WireGuard keys (Curve25519/X25519)
@@ -21,17 +17,17 @@ object WarpKeyGenerator {
      * Generate a new WireGuard key pair using X25519
      */
     fun generateKeyPair(): KeyPair {
-        val generator = X25519KeyPairGenerator()
-        generator.init(X25519KeyGenerationParameters(secureRandom))
-        
-        val keyPair: AsymmetricCipherKeyPair = generator.generateKeyPair()
-        
-        val privateKey = keyPair.private as X25519PrivateKeyParameters
-        val publicKey = keyPair.public as X25519PublicKeyParameters
-        
+        val privateBytes = ByteArray(32)
+        secureRandom.nextBytes(privateBytes)
+        privateBytes[0] = (privateBytes[0].toInt() and 248).toByte()
+        privateBytes[31] = ((privateBytes[31].toInt() and 127) or 64).toByte()
+
+        val privateKey = X25519PrivateKeyParameters(privateBytes, 0)
+        val publicKey: X25519PublicKeyParameters = privateKey.generatePublicKey()
+
         return KeyPair(
-            privateKey = Base64.encodeToString(privateKey.encoded, Base64.NO_WRAP or Base64.NO_PADDING),
-            publicKey = Base64.encodeToString(publicKey.encoded, Base64.NO_WRAP or Base64.NO_PADDING)
+            privateKey = Base64.encodeToString(privateKey.encoded, Base64.NO_WRAP),
+            publicKey = Base64.encodeToString(publicKey.encoded, Base64.NO_WRAP)
         )
     }
 

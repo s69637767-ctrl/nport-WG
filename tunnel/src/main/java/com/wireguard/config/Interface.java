@@ -43,7 +43,11 @@ public final class Interface {
 
     static {
         final Map<String, String> attributes = new LinkedHashMap<>();
-        for (final String key : new String[]{"Jc", "Jmin", "Jmax", "S1", "S2", "H1", "H2", "H3", "H4"})
+        for (final String key : new String[]{
+                "Jc", "Jmin", "Jmax",
+                "S1", "S2", "S3", "S4",
+                "H1", "H2", "H3", "H4",
+                "I1", "I2", "I3", "I4", "I5"})
             attributes.put(key.toLowerCase(Locale.ENGLISH), key);
         AMNEZIA_ATTRIBUTES = Collections.unmodifiableMap(attributes);
     }
@@ -112,10 +116,17 @@ public final class Interface {
                 case "jmax":
                 case "s1":
                 case "s2":
+                case "s3":
+                case "s4":
                 case "h1":
                 case "h2":
                 case "h3":
                 case "h4":
+                case "i1":
+                case "i2":
+                case "i3":
+                case "i4":
+                case "i5":
                     builder.parseAmneziaSetting(attribute.getKey(), attribute.getValue());
                     break;
                 default:
@@ -294,6 +305,8 @@ public final class Interface {
         final StringBuilder sb = new StringBuilder();
         sb.append("private_key=").append(keyPair.getPrivateKey().toHex()).append('\n');
         listenPort.ifPresent(lp -> sb.append("listen_port=").append(lp).append('\n'));
+        for (final Map.Entry<String, String> entry : amneziaSettings.entrySet())
+            sb.append(entry.getKey().toLowerCase(Locale.ENGLISH)).append('=').append(entry.getValue()).append('\n');
         return sb.toString();
     }
 
@@ -426,17 +439,47 @@ public final class Interface {
             if (canonicalKey == null)
                 throw new BadConfigException(Section.INTERFACE, Location.TOP_LEVEL,
                         Reason.UNKNOWN_ATTRIBUTE, key);
+            final String trimmed = value.trim();
             try {
-                final long parsed = Long.parseLong(value.trim());
-                final long max = canonicalKey.startsWith("H") ? 0xFFFFFFFFL : Integer.MAX_VALUE;
-                if (parsed < 0 || parsed > max)
-                    throw new BadConfigException(Section.INTERFACE, Location.TOP_LEVEL,
-                            Reason.INVALID_VALUE, value);
+                if (canonicalKey.startsWith("I")) {
+                    if (trimmed.isEmpty())
+                        throw new BadConfigException(Section.INTERFACE, Location.TOP_LEVEL,
+                                Reason.INVALID_VALUE, value);
+                } else if (canonicalKey.startsWith("H")) {
+                    final String[] range = trimmed.split("-", -1);
+                    if (range.length < 1 || range.length > 2)
+                        throw new BadConfigException(Section.INTERFACE, Location.TOP_LEVEL,
+                                Reason.INVALID_VALUE, value);
+                    final long low = parseUnsigned(range[0], 0xFFFFFFFFL, value);
+                    if (range.length == 2) {
+                        final long high = parseUnsigned(range[1], 0xFFFFFFFFL, value);
+                        if (high < low)
+                            throw new BadConfigException(Section.INTERFACE, Location.TOP_LEVEL,
+                                    Reason.INVALID_VALUE, value);
+                    }
+                } else {
+                    final long max = canonicalKey.startsWith("S") ? 0xFFFFL : 0xFFFFFFFFL;
+                    parseUnsigned(trimmed, max, value);
+                }
             } catch (final NumberFormatException e) {
                 throw new BadConfigException(Section.INTERFACE, Location.TOP_LEVEL, value, e);
             }
-            amneziaSettings.put(canonicalKey, value.trim());
+            amneziaSettings.put(canonicalKey, trimmed);
             return this;
+        }
+
+        private static long parseUnsigned(final String text, final long max, final String original)
+                throws BadConfigException {
+            final long parsed;
+            try {
+                parsed = Long.parseLong(text.trim());
+            } catch (final NumberFormatException e) {
+                throw new BadConfigException(Section.INTERFACE, Location.TOP_LEVEL, original, e);
+            }
+            if (parsed < 0 || parsed > max)
+                throw new BadConfigException(Section.INTERFACE, Location.TOP_LEVEL,
+                        Reason.INVALID_VALUE, original);
+            return parsed;
         }
 
         public Builder parseMtu(final String mtu) throws BadConfigException {

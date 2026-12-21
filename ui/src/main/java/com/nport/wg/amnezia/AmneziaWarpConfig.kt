@@ -1,176 +1,125 @@
 package com.nport.wg.amnezia
 
+import java.io.ByteArrayOutputStream
+import java.nio.ByteBuffer
+import java.security.SecureRandom
+
 /**
- * AmneziaWG configuration model
- * AmneziaWG is a modified WireGuard with obfuscation for bypassing DPI
+ * AmneziaWG configuration model for WARP-compatible tunnels.
  *
- * Key differences from standard WireGuard:
- * - Packet size randomization
- * - Header obfuscation
- * - Magic number customization
- * - Improved resistance to DPI detection
+ * Cloudflare WARP only understands standard WireGuard on the wire, so the handshake header
+ * values (H1..H4) and paddings (S1..S4) must stay at their standard values. Only client-side
+ * extras (junk packets and the first I1 packet) can be enabled safely.
  */
 data class AmneziaWarpConfig(
-    // Standard WireGuard fields
     val privateKey: String,
     val publicKey: String,
     val endpoint: String,
     val clientIp: String,
-
-    // AmneziaWG specific obfuscation parameters
-    val Jc: Int = 3,              // Junk packet count
-    val Jmin: Int = 50,           // Minimum junk packet size
-    val Jmax: Int = 1000,         // Maximum junk packet size
-    val S1: Int = 15,             // Initial packet size
-    val S2: Int = 16,             // Subsequent packet size
-    val H1: Long = 1123615445,    // Magic number 1
-    val H2: Long = 1455708525,    // Magic number 2
-    val H3: Long = 1923390209,    // Magic number 3
-    val H4: Long = 324057139,     // Magic number 4
-
-    // WARP specific
+    val clientIpV6: String = "",
+    val Jc: Int = 3,
+    val Jmin: Int = 50,
+    val Jmax: Int = 1000,
+    val S1: Int = 0,
+    val S2: Int = 0,
+    val H1: Long = 1,
+    val H2: Long = 2,
+    val H3: Long = 3,
+    val H4: Long = 4,
+    val I1: String = "",
     val reserved: List<Int> = emptyList(),
-    val mtu: Int = 1280,
-    val location: AmneziaWarpLocation? = null
+    val mtu: Int = 1280
 ) {
 
-    /**
-     * Convert to AmneziaWG config format
-     */
     fun toAmneziaConfig(): String {
-        return """
-            [Interface]
-            PrivateKey = $privateKey
-            Address = $clientIp/32
-            DNS = 1.1.1.1
-            MTU = $mtu
-            Jc = $Jc
-            Jmin = $Jmin
-            Jmax = $Jmax
-            S1 = $S1
-            S2 = $S2
-            H1 = $H1
-            H2 = $H2
-            H3 = $H3
-            H4 = $H4
-            
-            [Peer]
-            PublicKey = $publicKey
-            Endpoint = $endpoint
-            AllowedIPs = 0.0.0.0/0, ::/0
-            ${if (reserved.isNotEmpty()) "Reserved = ${reserved.joinToString(", ")}" else ""}
-        """.trimIndent()
-    }
-
-    /**
-     * Convert to standard WireGuard format (for compatibility)
-     */
-    fun toWireGuardConfig(): String {
-        return """
-            [Interface]
-            PrivateKey = $privateKey
-            Address = $clientIp/32
-            DNS = 1.1.1.1
-            MTU = $mtu
-            
-            [Peer]
-            PublicKey = $publicKey
-            Endpoint = $endpoint
-            AllowedIPs = 0.0.0.0/0, ::/0
-            ${if (reserved.isNotEmpty()) "Reserved = ${reserved.joinToString(", ")}" else ""}
-        """.trimIndent()
+        val addresses = if (clientIpV6.isNotEmpty()) "$clientIp/32, $clientIpV6/128" else "$clientIp/32"
+        return buildString {
+            appendLine("[Interface]")
+            appendLine("PrivateKey = $privateKey")
+            appendLine("Address = $addresses")
+            appendLine("DNS = 1.1.1.1")
+            appendLine("MTU = $mtu")
+            appendLine("Jc = $Jc")
+            appendLine("Jmin = $Jmin")
+            appendLine("Jmax = $Jmax")
+            appendLine("S1 = $S1")
+            appendLine("S2 = $S2")
+            appendLine("H1 = $H1")
+            appendLine("H2 = $H2")
+            appendLine("H3 = $H3")
+            appendLine("H4 = $H4")
+            if (I1.isNotEmpty())
+                appendLine("I1 = $I1")
+            appendLine()
+            appendLine("[Peer]")
+            appendLine("PublicKey = $publicKey")
+            appendLine("Endpoint = $endpoint")
+            appendLine(if (clientIpV6.isNotEmpty()) "AllowedIPs = 0.0.0.0/0, ::/0" else "AllowedIPs = 0.0.0.0/0")
+            appendLine("PersistentKeepalive = 25")
+            if (reserved.isNotEmpty())
+                appendLine("Reserved = ${reserved.joinToString(", ")}")
+        }
     }
 }
 
-/**
- * Amnezia WARP location data
- */
-data class AmneziaWarpLocation(
-    val country: String,
-    val city: String,
-    val code: String,
-    val endpoint: String,
-    val latitude: Double = 0.0,
-    val longitude: Double = 0.0
-)
-
-/**
- * AmneziaWG obfuscation presets
- */
 object AmneziaObfuscationPresets {
-    
-    /**
-     * Low obfuscation - better performance, easier to detect
-     */
     val LOW = ObfuscationPreset(
         Jc = 1,
         Jmin = 10,
-        Jmax = 100,
-        S1 = 10,
-        S2 = 12,
-        H1 = 1123615445,
-        H2 = 1455708525,
-        H3 = 1923390209,
-        H4 = 324057139
+        Jmax = 100
     )
-    
-    /**
-     * Medium obfuscation - balanced
-     */
+
     val MEDIUM = ObfuscationPreset(
         Jc = 3,
         Jmin = 50,
         Jmax = 1000,
-        S1 = 15,
-        S2 = 16,
-        H1 = 1123615445,
-        H2 = 1455708525,
-        H3 = 1923390209,
-        H4 = 324057139
+        I1 = dnsQueryMask()
     )
-    
-    /**
-     * High obfuscation - maximum stealth, lower performance
-     */
+
     val HIGH = ObfuscationPreset(
         Jc = 5,
         Jmin = 100,
         Jmax = 2000,
-        S1 = 20,
-        S2 = 25,
-        H1 = 843375324,
-        H2 = 1953257864,
-        H3 = 2538456892,
-        H4 = 342175629
+        I1 = dnsQueryMask()
     )
-    
-    /**
-     * Custom random magic numbers for better obfuscation
-     */
-    fun random(): ObfuscationPreset {
-        val random = java.security.SecureRandom()
-        return ObfuscationPreset(
-            Jc = random.nextInt(5) + 1,
-            Jmin = random.nextInt(100) + 10,
-            Jmax = random.nextInt(2000) + 500,
-            S1 = random.nextInt(20) + 10,
-            S2 = random.nextInt(30) + 10,
-            H1 = random.nextLong(),
-            H2 = random.nextLong(),
-            H3 = random.nextLong(),
-            H4 = random.nextLong()
+
+    private fun dnsQueryMask(): String {
+        val random = SecureRandom()
+        val names = listOf("yandex.ru", "vk.com", "mail.ru", "ozon.ru", "wildberries.ru", "gosuslugi.ru", "avito.ru")
+        val name = names[random.nextInt(names.size)]
+        val out = ByteArrayOutputStream()
+        out.write(
+            ByteBuffer.allocate(12)
+                .putShort(random.nextInt(0x10000).toShort())
+                .putShort(0x0120)
+                .putShort(1).putShort(0).putShort(0).putShort(1)
+                .array()
         )
+        for (label in name.split('.')) {
+            out.write(label.length)
+            out.write(label.toByteArray())
+        }
+        out.write(0)
+        val qtype = if (random.nextBoolean()) 1 else 65
+        out.write(byteArrayOf(0, qtype.toByte(), 0, 1))
+        out.write(byteArrayOf(0, 0, 41, 0x04, 0xD0.toByte(), 0, 0, 0, 0, 0, 0))
+        return "<b 0x" + out.toByteArray().joinToString("") { "%02x".format(it) } + ">"
     }
+}
+
+enum class ObfuscationLevel {
+    LOW, MEDIUM, HIGH
 }
 
 data class ObfuscationPreset(
     val Jc: Int,
     val Jmin: Int,
     val Jmax: Int,
-    val S1: Int,
-    val S2: Int,
-    val H1: Long,
-    val H2: Long,
-    val H3: Long,
-    val H4: Long
+    val S1: Int = 0,
+    val S2: Int = 0,
+    val H1: Long = 1,
+    val H2: Long = 2,
+    val H3: Long = 3,
+    val H4: Long = 4,
+    val I1: String = ""
 )

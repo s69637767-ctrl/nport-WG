@@ -62,10 +62,13 @@ public class ConfigTest {
                 "Jmax = 1000",
                 "S1 = 15",
                 "S2 = 16",
+                "S3 = 0",
+                "S4 = 0",
                 "H1 = 1123615445",
                 "H2 = 1455708525",
                 "H3 = 1923390209",
                 "H4 = 4294967295",
+                "I1 = <b 0x0a0b>",
                 "",
                 "[Peer]",
                 "PublicKey = bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=",
@@ -74,11 +77,15 @@ public class ConfigTest {
                 "Reserved = 1, 2, 3");
         final Config parsed = Config.parse(new ByteArrayInputStream(configText.getBytes(StandardCharsets.UTF_8)));
         assertEquals(Arrays.asList(1, 2, 3), parsed.getPeers().get(0).getReserved());
-        assertEquals(9, parsed.getInterface().getAmneziaSettings().size());
+        assertEquals(12, parsed.getInterface().getAmneziaSettings().size());
         assertEquals("4294967295", parsed.getInterface().getAmneziaSettings().get("H4"));
+        assertEquals("<b 0x0a0b>", parsed.getInterface().getAmneziaSettings().get("I1"));
         final String quick = parsed.toWgQuickString();
         final Config reparsed = Config.parse(new ByteArrayInputStream(quick.getBytes(StandardCharsets.UTF_8)));
         assertEquals(quick, reparsed.toWgQuickString());
-        assertTrue(!parsed.toWgUserspaceString().contains("reserved"));
+        final String userspace = parsed.toWgUserspaceString();
+        assertTrue(userspace.contains("reserved=1, 2, 3"));
+        assertTrue(userspace.contains("s3=0"));
+        assertTrue(userspace.contains("i1=<b 0x0a0b>"));
     }
 }

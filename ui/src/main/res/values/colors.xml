@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  ~ n!port WG - Modern VPN client with WARP & VLESS support
+  ~ n!port WG - Modern VPN client with WARP support
   ~ Copyright © 2026 n!port. All Rights Reserved.
   ~ SPDX-License-Identifier: Apache-2.0
   -->
@@ -72,7 +72,7 @@
     <color name="md_theme_dark_outlineVariant">#3F4945</color>
     <color name="md_theme_dark_scrim">#000000</color>
 
-    <!-- Additional colors for Amnezia WARP and VLESS -->
+    <!-- Additional colors for WARP -->
     <color name="primary_color">#00A287</color>
     <color name="accent_color">#34D0B6</color>
 </resources>

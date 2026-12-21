@@ -8,40 +8,9 @@ data class WarpConfig(
     val publicKey: String,
     val endpoint: String,
     val clientIp: String,
+    val clientIpV6: String = "",
     val reserved: List<Int>,
-    val mtu: Int = 1280,
-    val location: WarpLocation? = null
-) {
-
-    /**
-     * Convert WARP config to WireGuard format
-     */
-    fun toWireGuardConfig(): String {
-        return """
-            [Interface]
-            PrivateKey = $privateKey
-            Address = $clientIp/32
-            DNS = 1.1.1.1
-            MTU = $mtu
-            
-            [Peer]
-            PublicKey = $publicKey
-            Endpoint = $endpoint
-            AllowedIPs = 0.0.0.0/0, ::/0
-            ${if (reserved.isNotEmpty()) "Reserved = ${reserved.joinToString(", ")}" else ""}
-        """.trimIndent()
-    }
-}
-
-/**
- * WARP location data
- */
-data class WarpLocation(
-    val country: String,
-    val city: String,
-    val code: String,
-    val latitude: Double = 0.0,
-    val longitude: Double = 0.0
+    val mtu: Int = 1280
 )
 
 /**

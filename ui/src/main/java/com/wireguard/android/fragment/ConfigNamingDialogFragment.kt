@@ -7,6 +7,7 @@ package com.wireguard.android.fragment
 import android.app.Dialog
 import android.os.Bundle
 import android.view.WindowManager
+import androidx.annotation.StringRes
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -55,7 +56,7 @@ class ConfigNamingDialogFragment : DialogFragment() {
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val activity = requireActivity()
         val alertDialogBuilder = MaterialAlertDialogBuilder(activity)
-        alertDialogBuilder.setTitle(R.string.import_from_qr_code)
+        alertDialogBuilder.setTitle(requireArguments().getInt(KEY_TITLE, R.string.import_from_qr_code))
         binding = ConfigNamingDialogFragmentBinding.inflate(activity.layoutInflater, null, false)
         binding?.apply {
             executePendingBindings()
@@ -70,10 +71,16 @@ class ConfigNamingDialogFragment : DialogFragment() {
 
     companion object {
         private const val KEY_CONFIG_TEXT = "config_text"
+        private const val KEY_TITLE = "title"
 
         fun newInstance(configText: String?): ConfigNamingDialogFragment {
+            return newInstance(configText, R.string.import_from_qr_code)
+        }
+
+        fun newInstance(configText: String?, @StringRes titleRes: Int): ConfigNamingDialogFragment {
             val extras = Bundle()
             extras.putString(KEY_CONFIG_TEXT, configText)
+            extras.putInt(KEY_TITLE, titleRes)
             val fragment = ConfigNamingDialogFragment()
             fragment.arguments = extras
             return fragment

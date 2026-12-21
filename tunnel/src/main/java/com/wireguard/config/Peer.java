@@ -219,6 +219,8 @@ public final class Peer {
         endpoint.flatMap(InetEndpoint::getResolved).ifPresent(ep -> sb.append("endpoint=").append(ep).append('\n'));
         persistentKeepalive.ifPresent(pk -> sb.append("persistent_keepalive_interval=").append(pk).append('\n'));
         preSharedKey.ifPresent(psk -> sb.append("preshared_key=").append(psk.toHex()).append('\n'));
+        if (!reserved.isEmpty())
+            sb.append("reserved=").append(Attribute.join(reserved)).append('\n');
         return sb.toString();
     }
 

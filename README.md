@@ -1,70 +1,68 @@
 # n!port WG
 
-**Modern VPN client with WARP & VLESS support for Android & Windows**
+Modern WireGuard VPN client for Android with a Cloudflare WARP generator and AmneziaWG obfuscation support.
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 
-## 🚀 Features
+## Features
 
-- **WireGuard Protocol** — Fast, modern VPN protocol
-- **Cloudflare WARP** — Generate and manage WARP configurations with country selection
-- **VLESS Support** — Advanced proxy protocol support
-- **Modern UI** — Clean, intuitive interface inspired by Happ
-- **Traffic Statistics** — Monitor download/upload usage
-- **Subscription Management** — Auto-update configurations
-- **Cross-platform** — Android now, Windows coming soon
+- **WireGuard Protocol** — Tunnel engine based on `amneziawg-go` with Android `VpnService`
+- **Cloudflare WARP** — Register a free WARP device through the Cloudflare API and generate a ready-to-use config with Reserved bytes
+- **AmneziaWG Obfuscation** — Optional WARP-compatible junk packets and first-packet (`I1`) DNS mask
+- **Import** — Create tunnels from clipboard, QR code, `.conf` or `.zip` files
+- **Traffic Statistics** — Monitor download/upload usage and latest handshake
+- **Per-app Routing** — Include or exclude applications from a tunnel
+- **Material UI** — Clean interface built with Material Components
 
-## 📱 Android Version
+## Limitations
 
-### Building
+- VLESS is not implemented in this application.
+- Free WARP does not support location/country selection; the generator uses Cloudflare's default endpoint.
 
-```bash
-$ git clone --recurse-submodules https://github.com/s69637767-ctrl/nport-WG.git
-$ cd nport-WG
-$ ./gradlew assembleRelease
-```
+## Android
 
 ### Requirements
 
 - Android SDK 24+ (Android 7.0+)
-- Java 17
-- Gradle 8.x
+- Android NDK and CMake for native `wg-go`, `wg` and `wg-quick` libraries
+- Java 17+
+- Gradle Wrapper (Gradle 9.3.1)
 
-## 🎨 Color Scheme
+### Building
 
-Primary: `#00A287`  
-Secondary: `#1E796A`  
-Accent: `#006957`  
-Highlight: `#34D0B6`
+```bash
+git clone --recurse-submodules <repository-url>
+cd nport-WG
+./gradlew assembleDebug
+```
 
-## 🛠️ Roadmap
+Release builds use `ui/release.keystore` when present. Configure signing via environment variables:
 
-### Phase 1: Android (Current)
-- [x] Fork wireguard-android
-- [ ] Rebranding to n!port WG
-- [ ] Modern UI redesign
-- [ ] WARP configuration generator
+```bash
+export NPORT_KEYSTORE_PASSWORD=...
+export NPORT_KEY_ALIAS=...
+export NPORT_KEY_PASSWORD=...
+./gradlew assembleRelease
+```
+
+## Roadmap
+
+- [x] Fork wireguard-android and rebrand to n!port WG
+- [x] Cloudflare WARP configuration generator
+- [x] AmneziaWG obfuscation parameters for WARP
+- [x] Import from clipboard, QR code and files
 - [ ] VLESS protocol integration
-- [ ] Traffic statistics
 - [ ] Subscription management
+- [ ] Windows client
 
-### Phase 2: Windows
-- [ ] WinUI 3 application
-- [ ] wireguard-go integration
-- [ ] Shared core functionality
-
-## 📄 License
+## License
 
 Apache License 2.0 — see [COPYING](COPYING) for details. Bundled `wireguard-tools` remains under GPL-2.0 (see `tunnel/tools/wireguard-tools/COPYING`).
 
-Based on [WireGuard Android](https://github.com/WireGuard/wireguard-android)
+Based on [WireGuard Android](https://github.com/WireGuard/wireguard-android).
 
-## 🙏 Credits
+## Credits
 
 - WireGuard project
+- AmneziaWG project
 - Original wireguard-android contributors
-
----
-
-**n!port WG** — Fast, secure, modern VPN client
-

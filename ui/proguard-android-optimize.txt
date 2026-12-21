@@ -38,7 +38,7 @@
     @androidx.annotation.Keep <init>(...);
 }
 
-# Keep WARP and VLESS classes
+# Keep WARP classes
 -keep class com.nport.wg.** { *; }
 -keep class com.wireguard.android.model.** { *; }
 -keep class com.wireguard.android.viewmodel.** { *; }
