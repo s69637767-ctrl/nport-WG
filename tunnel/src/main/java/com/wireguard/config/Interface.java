@@ -16,9 +16,11 @@ import com.wireguard.util.NonNullForAll;
 import java.net.InetAddress;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -37,6 +39,14 @@ import androidx.annotation.Nullable;
 public final class Interface {
     private static final int MAX_UDP_PORT = 65535;
     private static final int MIN_UDP_PORT = 0;
+    private static final Map<String, String> AMNEZIA_ATTRIBUTES;
+
+    static {
+        final Map<String, String> attributes = new LinkedHashMap<>();
+        for (final String key : new String[]{"Jc", "Jmin", "Jmax", "S1", "S2", "H1", "H2", "H3", "H4"})
+            attributes.put(key.toLowerCase(Locale.ENGLISH), key);
+        AMNEZIA_ATTRIBUTES = Collections.unmodifiableMap(attributes);
+    }
 
     private final Set<InetNetwork> addresses;
     private final Set<InetAddress> dnsServers;
@@ -46,6 +56,7 @@ public final class Interface {
     private final KeyPair keyPair;
     private final Optional<Integer> listenPort;
     private final Optional<Integer> mtu;
+    private final Map<String, String> amneziaSettings;
 
     private Interface(final Builder builder) {
         // Defensively copy to ensure immutability even if the Builder is reused.
@@ -57,6 +68,7 @@ public final class Interface {
         keyPair = Objects.requireNonNull(builder.keyPair, "Interfaces must have a private key");
         listenPort = builder.listenPort;
         mtu = builder.mtu;
+        amneziaSettings = Collections.unmodifiableMap(new LinkedHashMap<>(builder.amneziaSettings));
     }
 
     /**
@@ -95,6 +107,17 @@ public final class Interface {
                 case "privatekey":
                     builder.parsePrivateKey(attribute.getValue());
                     break;
+                case "jc":
+                case "jmin":
+                case "jmax":
+                case "s1":
+                case "s2":
+                case "h1":
+                case "h2":
+                case "h3":
+                case "h4":
+                    builder.parseAmneziaSetting(attribute.getKey(), attribute.getValue());
+                    break;
                 default:
                     throw new BadConfigException(Section.INTERFACE, Location.TOP_LEVEL,
                             Reason.UNKNOWN_ATTRIBUTE, attribute.getKey());
@@ -115,7 +138,8 @@ public final class Interface {
                 && includedApplications.equals(other.includedApplications)
                 && keyPair.equals(other.keyPair)
                 && listenPort.equals(other.listenPort)
-                && mtu.equals(other.mtu);
+                && mtu.equals(other.mtu)
+                && amneziaSettings.equals(other.amneziaSettings);
     }
 
     /**
@@ -195,6 +219,15 @@ public final class Interface {
         return mtu;
     }
 
+    /**
+     * Returns the AmneziaWG obfuscation settings for this interface.
+     *
+     * @return an immutable map of AmneziaWG setting names to values
+     */
+    public Map<String, String> getAmneziaSettings() {
+        return amneziaSettings;
+    }
+
     @Override
     public int hashCode() {
         int hash = 1;
@@ -205,6 +238,7 @@ public final class Interface {
         hash = 31 * hash + keyPair.hashCode();
         hash = 31 * hash + listenPort.hashCode();
         hash = 31 * hash + mtu.hashCode();
+        hash = 31 * hash + amneziaSettings.hashCode();
         return hash;
     }
 
@@ -244,6 +278,8 @@ public final class Interface {
             sb.append("IncludedApplications = ").append(Attribute.join(includedApplications)).append('\n');
         listenPort.ifPresent(lp -> sb.append("ListenPort = ").append(lp).append('\n'));
         mtu.ifPresent(m -> sb.append("MTU = ").append(m).append('\n'));
+        for (final Map.Entry<String, String> entry : amneziaSettings.entrySet())
+            sb.append(entry.getKey()).append(" = ").append(entry.getValue()).append('\n');
         sb.append("PrivateKey = ").append(keyPair.getPrivateKey().toBase64()).append('\n');
         return sb.toString();
     }
@@ -279,6 +315,8 @@ public final class Interface {
         private Optional<Integer> listenPort = Optional.empty();
         // Defaults to not present.
         private Optional<Integer> mtu = Optional.empty();
+        // Defaults to an empty map.
+        private final Map<String, String> amneziaSettings = new LinkedHashMap<>();
 
         public Builder addAddress(final InetNetwork address) {
             addresses.add(address);
@@ -381,6 +419,24 @@ public final class Interface {
             } catch (final NumberFormatException e) {
                 throw new BadConfigException(Section.INTERFACE, Location.LISTEN_PORT, listenPort, e);
             }
+        }
+
+        public Builder parseAmneziaSetting(final String key, final String value) throws BadConfigException {
+            final String canonicalKey = AMNEZIA_ATTRIBUTES.get(key.toLowerCase(Locale.ENGLISH));
+            if (canonicalKey == null)
+                throw new BadConfigException(Section.INTERFACE, Location.TOP_LEVEL,
+                        Reason.UNKNOWN_ATTRIBUTE, key);
+            try {
+                final long parsed = Long.parseLong(value.trim());
+                final long max = canonicalKey.startsWith("H") ? 0xFFFFFFFFL : Integer.MAX_VALUE;
+                if (parsed < 0 || parsed > max)
+                    throw new BadConfigException(Section.INTERFACE, Location.TOP_LEVEL,
+                            Reason.INVALID_VALUE, value);
+            } catch (final NumberFormatException e) {
+                throw new BadConfigException(Section.INTERFACE, Location.TOP_LEVEL, value, e);
+            }
+            amneziaSettings.put(canonicalKey, value.trim());
+            return this;
         }
 
         public Builder parseMtu(final String mtu) throws BadConfigException {

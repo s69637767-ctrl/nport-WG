@@ -1,15 +1,18 @@
 /*
- * n!port WG - Modern VPN client with WARP & VLESS support
+ * Copyright © 2017-2025 WireGuard LLC. All Rights Reserved.
  * Copyright © 2026 n!port. All Rights Reserved.
- * SPDX-License-Identifier: MIT
+ * SPDX-License-Identifier: Apache-2.0
  */
 package com.wireguard.android.activity
 
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.addCallback
 import androidx.appcompat.app.ActionBar
@@ -20,6 +23,7 @@ import com.wireguard.android.R
 import com.wireguard.android.fragment.TunnelDetailFragment
 import com.wireguard.android.fragment.TunnelEditorFragment
 import com.wireguard.android.model.ObservableTunnel
+import com.wireguard.android.util.TunnelImporter
 import com.nport.wg.warp.WarpGeneratorDialogFragment
 import com.nport.wg.vless.VlessImportDialogFragment
 
@@ -91,7 +95,20 @@ class MainActivity : BaseActivity(), FragmentManager.OnBackStackChangedListener 
             }
             // This menu item is handled by the editor fragment.
             R.id.menu_action_save -> false
-            
+
+            R.id.menu_import_from_clipboard -> {
+                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                val text = clipboard.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()
+                if (text.isNullOrBlank()) {
+                    Toast.makeText(this, R.string.no_configs_error, Toast.LENGTH_LONG).show()
+                } else {
+                    TunnelImporter.importTunnel(supportFragmentManager, text) {
+                        Toast.makeText(this, it, Toast.LENGTH_LONG).show()
+                    }
+                }
+                true
+            }
+
             R.id.menu_warp_generator -> {
                 val dialog = WarpGeneratorDialogFragment()
                 dialog.show(supportFragmentManager, "WarpGeneratorDialog")

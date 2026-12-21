@@ -1,6 +1,5 @@
 package com.nport.wg.warp
 
-import com.nport.wg.models.WarpAccount
 import com.nport.wg.models.WarpConfig
 import com.nport.wg.models.WarpLocation
 import kotlinx.coroutines.Dispatchers
@@ -50,25 +49,8 @@ class WarpGenerator {
     /**
      * Generate WARP configuration for specific location
      */
-    suspend fun generateForLocation(location: WarpLocation): Result<WarpConfig> = withContext(Dispatchers.IO) {
-        try {
-            // Generate base config
-            val baseConfig = generate().getOrThrow()
-            
-            // Update location (requires Warp+ subscription)
-            val account = WarpAccount(
-                id = "", // Would be stored from previous step
-                token = "",
-                publicKey = baseConfig.publicKey,
-                privateKey = baseConfig.privateKey
-            )
-            
-            apiClient.setLocation(account, location)
-            
-            Result.success(baseConfig.copy(location = location))
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
+    suspend fun generateForLocation(location: WarpLocation): Result<WarpConfig> {
+        return Result.failure(UnsupportedOperationException("Changing WARP location requires a WARP+ subscription"))
     }
 
     /**

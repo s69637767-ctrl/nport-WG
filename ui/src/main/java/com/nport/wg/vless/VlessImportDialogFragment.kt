@@ -1,6 +1,9 @@
 package com.nport.wg.vless
 
 import android.app.Dialog
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -112,6 +115,10 @@ class VlessImportDialogFragment : DialogFragment() {
                         binding.statusText.visibility = View.GONE
                         
                         val configCount = state.configs.size
+                        val clipboard = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        clipboard.setPrimaryClip(
+                            ClipData.newPlainText("VLESS", state.configs.joinToString("\n") { it.toUri() })
+                        )
                         showSuccessDialog(configCount)
                     }
                     is VlessImportState.Error -> {
@@ -127,7 +134,7 @@ class VlessImportDialogFragment : DialogFragment() {
     private fun showSuccessDialog(configCount: Int) {
         MaterialAlertDialogBuilder(requireContext())
             .setTitle("Import Successful")
-            .setMessage("Successfully imported $configCount VLESS configuration(s).\n\nWould you like to create tunnels now?")
+            .setMessage("Successfully imported $configCount VLESS configuration(s) and copied them to the clipboard.")
             .setPositiveButton("OK") { dialog, _ ->
                 dialog.dismiss()
                 dismiss()

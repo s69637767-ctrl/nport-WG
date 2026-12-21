@@ -12,9 +12,11 @@ import com.wireguard.crypto.Key;
 import com.wireguard.crypto.KeyFormatException;
 import com.wireguard.util.NonNullForAll;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
@@ -35,6 +37,7 @@ public final class Peer {
     private final Optional<Integer> persistentKeepalive;
     private final Optional<Key> preSharedKey;
     private final Key publicKey;
+    private final List<Integer> reserved;
 
     private Peer(final Builder builder) {
         // Defensively copy to ensure immutability even if the Builder is reused.
@@ -43,6 +46,7 @@ public final class Peer {
         persistentKeepalive = builder.persistentKeepalive;
         preSharedKey = builder.preSharedKey;
         publicKey = Objects.requireNonNull(builder.publicKey, "Peers must have a public key");
+        reserved = Collections.unmodifiableList(new ArrayList<>(builder.reserved));
     }
 
     /**
@@ -72,6 +76,9 @@ public final class Peer {
                 case "presharedkey":
                     builder.parsePreSharedKey(attribute.getValue());
                     break;
+                case "reserved":
+                    builder.parseReserved(attribute.getValue());
+                    break;
                 case "publickey":
                     builder.parsePublicKey(attribute.getValue());
                     break;
@@ -92,7 +99,8 @@ public final class Peer {
                 && endpoint.equals(other.endpoint)
                 && persistentKeepalive.equals(other.persistentKeepalive)
                 && preSharedKey.equals(other.preSharedKey)
-                && publicKey.equals(other.publicKey);
+                && publicKey.equals(other.publicKey)
+                && reserved.equals(other.reserved);
     }
 
     /**
@@ -141,6 +149,15 @@ public final class Peer {
         return publicKey;
     }
 
+    /**
+     * Returns the peer's Cloudflare WARP reserved bytes.
+     *
+     * @return the reserved bytes, or an empty list if none are configured
+     */
+    public List<Integer> getReserved() {
+        return reserved;
+    }
+
     @Override
     public int hashCode() {
         int hash = 1;
@@ -149,6 +166,7 @@ public final class Peer {
         hash = 31 * hash + persistentKeepalive.hashCode();
         hash = 31 * hash + preSharedKey.hashCode();
         hash = 31 * hash + publicKey.hashCode();
+        hash = 31 * hash + reserved.hashCode();
         return hash;
     }
 
@@ -180,6 +198,8 @@ public final class Peer {
         endpoint.ifPresent(ep -> sb.append("Endpoint = ").append(ep).append('\n'));
         persistentKeepalive.ifPresent(pk -> sb.append("PersistentKeepalive = ").append(pk).append('\n'));
         preSharedKey.ifPresent(psk -> sb.append("PreSharedKey = ").append(psk.toBase64()).append('\n'));
+        if (!reserved.isEmpty())
+            sb.append("Reserved = ").append(Attribute.join(reserved)).append('\n');
         sb.append("PublicKey = ").append(publicKey.toBase64()).append('\n');
         return sb.toString();
     }
@@ -215,6 +235,8 @@ public final class Peer {
         private Optional<Integer> persistentKeepalive = Optional.empty();
         // Defaults to not present.
         private Optional<Key> preSharedKey = Optional.empty();
+        // Defaults to an empty list.
+        private List<Integer> reserved = Collections.emptyList();
         // No default; must be provided before building.
         @Nullable private Key publicKey;
 
@@ -269,6 +291,27 @@ public final class Peer {
             } catch (final KeyFormatException e) {
                 throw new BadConfigException(Section.PEER, Location.PRE_SHARED_KEY, e);
             }
+        }
+
+        public Builder parseReserved(final CharSequence reserved) throws BadConfigException {
+            final String[] parts = Attribute.split(reserved);
+            if (parts.length != 3)
+                throw new BadConfigException(Section.PEER, Location.TOP_LEVEL,
+                        Reason.INVALID_VALUE, reserved);
+            final List<Integer> values = new ArrayList<>(3);
+            try {
+                for (final String part : parts) {
+                    final int value = Integer.parseInt(part.trim());
+                    if (value < 0 || value > 255)
+                        throw new BadConfigException(Section.PEER, Location.TOP_LEVEL,
+                                Reason.INVALID_VALUE, reserved);
+                    values.add(value);
+                }
+            } catch (final NumberFormatException e) {
+                throw new BadConfigException(Section.PEER, Location.TOP_LEVEL, reserved, e);
+            }
+            this.reserved = values;
+            return this;
         }
 
         public Builder parsePublicKey(final String publicKey) throws BadConfigException {

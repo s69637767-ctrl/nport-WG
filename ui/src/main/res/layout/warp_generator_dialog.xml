@@ -13,7 +13,7 @@
         android:layout_height="wrap_content"
         android:text="@string/amnezia_warp_generator_title"
         android:textAppearance="?attr/textAppearanceTitleLarge"
-        android:textColor="@color/primary_color" />
+        android:textColor="?attr/colorPrimary" />
 
     <TextView
         android:layout_width="wrap_content"
@@ -67,9 +67,9 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="24dp"
-        android:backgroundTint="@color/accent_color"
+        android:backgroundTint="?attr/colorPrimary"
         android:text="@string/generate_amnezia_warp"
-        android:textColor="@android:color/white" />
+        android:textColor="?attr/colorOnPrimary" />
 
     <ProgressBar
         android:id="@+id/progressBar"

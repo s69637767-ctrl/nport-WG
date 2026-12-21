@@ -1,26 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  ~ n!port WG - Modern VPN client with WARP & VLESS support
+  ~ Copyright © 2017-2025 WireGuard LLC. All Rights Reserved.
   ~ Copyright © 2026 n!port. All Rights Reserved.
-  ~ SPDX-License-Identifier: MIT
+  ~ SPDX-License-Identifier: Apache-2.0
   -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
-    
+
+    <item
+        android:id="@+id/menu_import_from_clipboard"
+        android:orderInCategory="850"
+        android:title="@string/import_from_clipboard"
+        app:showAsAction="never" />
+
     <item
         android:id="@+id/menu_warp_generator"
         android:alphabeticShortcut="w"
         android:icon="@drawable/ic_warp"
         android:orderInCategory="900"
-        android:title="Generate Amnezia WARP"
+        android:title="@string/generate_amnezia_warp"
         app:showAsAction="ifRoom" />
-    
+
     <item
         android:id="@+id/menu_vless_import"
         android:alphabeticShortcut="v"
         android:icon="@drawable/ic_vless"
         android:orderInCategory="950"
-        android:title="Import VLESS"
+        android:title="@string/vless_import_title"
         app:showAsAction="ifRoom" />
     
     <item

@@ -265,25 +265,26 @@
 
     <!-- Amnezia WARP -->
     <string name="amnezia_warp_generator_title">Amnezia WARP Generator</string>
-    <string name="select_obfuscation_level">Выберите уровень обфускации</string>
-    <string name="obfuscation_low">Низкий</string>
-    <string name="obfuscation_medium">Средний</string>
-    <string name="obfuscation_high">Высокий</string>
-    <string name="select_location">Выберите локацию</string>
-    <string name="generate_amnezia_warp">Сгенерировать Amnezia WARP</string>
-    <string name="amnezia_warp_generating">Генерация Amnezia WARP…</string>
-    <string name="amnezia_warp_success">Amnezia WARP успешно создан</string>
-    <string name="amnezia_warp_error">Ошибка создания Amnezia WARP: %s</string>
+    <string name="select_obfuscation_level">Select obfuscation level</string>
+    <string name="obfuscation_low">Low</string>
+    <string name="obfuscation_medium">Medium</string>
+    <string name="obfuscation_high">High</string>
+    <string name="select_location">Select location</string>
+    <string name="generate_amnezia_warp">Generate Amnezia WARP</string>
+    <string name="amnezia_warp_generating">Generating Amnezia WARP…</string>
+    <string name="amnezia_warp_success">Amnezia WARP created successfully</string>
+    <string name="amnezia_warp_error">Unable to create Amnezia WARP: %s</string>
 
     <!-- VLESS -->
-    <string name="vless_import_title">Импорт VLESS</string>
-    <string name="vless_subscription_url">URL подписки</string>
-    <string name="vless_import_from_url">Импорт из URL</string>
-    <string name="vless_import_from_clipboard">Импорт из буфера</string>
-    <string name="vless_importing">Импорт VLESS…</string>
-    <string name="vless_import_success">VLESS успешно импортирован</string>
-    <string name="vless_import_error">Ошибка импорта VLESS: %s</string>
-    <string name="vless_config_error">Ошибка конфигурации VLESS</string>
+    <string name="vless_import_title">Import VLESS</string>
+    <string name="vless_subscription_url">Subscription URL</string>
+    <string name="vless_import_from_url">Import from URL</string>
+    <string name="vless_import_from_clipboard">Import from clipboard</string>
+    <string name="vless_importing">Importing VLESS…</string>
+    <string name="vless_import_success">VLESS imported successfully</string>
+    <string name="vless_import_error">Unable to import VLESS: %s</string>
+    <string name="vless_config_error">VLESS configuration error</string>
+    <string name="import_from_clipboard">Import Tunnel from Clipboard</string>
     <string name="toggle">Toggle</string>
     <string name="on">On</string>
     <string name="off">Off</string>

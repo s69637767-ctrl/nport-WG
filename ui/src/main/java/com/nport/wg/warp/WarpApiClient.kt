@@ -189,14 +189,8 @@ class WarpApiClient {
     /**
      * Set WARP location (requires Warp+ subscription)
      */
-    suspend fun setLocation(account: WarpAccount, location: WarpLocation): Result<Unit> = withContext(Dispatchers.IO) {
-        try {
-            // This would require Warp+ subscription and proper API call
-            // Placeholder for now
-            Result.success(Unit)
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
+    suspend fun setLocation(account: WarpAccount, location: WarpLocation): Result<Unit> {
+        return Result.failure(UnsupportedOperationException("Changing WARP location requires a WARP+ subscription"))
     }
 
     private fun getCurrentTimestamp(): String {

@@ -4,6 +4,7 @@ import android.util.Base64
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.io.IOException
 import java.net.URL
 
 /**
@@ -39,11 +40,26 @@ class VlessImporter {
     suspend fun fromSubscription(subscriptionUrl: String): Result<List<VlessConfig>> = withContext(Dispatchers.IO) {
         return@withContext try {
             val url = URL(subscriptionUrl)
+            if (!url.protocol.equals("https", ignoreCase = true)) {
+                return@withContext Result.failure(Exception("Subscription URL must use HTTPS"))
+            }
             val connection = url.openConnection().apply {
                 connectTimeout = 15000
                 readTimeout = 15000
             }
-            val content = connection.getInputStream().bufferedReader().use { it.readText() }
+            val content = connection.getInputStream().bufferedReader().use { reader ->
+                val builder = StringBuilder()
+                val buffer = CharArray(8192)
+                var total = 0
+                while (true) {
+                    val read = reader.read(buffer)
+                    if (read < 0) break
+                    total += read
+                    if (total > MAX_SUBSCRIPTION_SIZE) throw IOException("Subscription is too large")
+                    builder.append(buffer, 0, read)
+                }
+                builder.toString()
+            }
             
             // Try to parse as base64 encoded list
             val configs = try {
@@ -146,6 +162,10 @@ class VlessImporter {
     private fun isValidUuid(uuid: String): Boolean {
         val uuidRegex = Regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", RegexOption.IGNORE_CASE)
         return uuidRegex.matches(uuid)
+    }
+
+    companion object {
+        private const val MAX_SUBSCRIPTION_SIZE = 1024 * 1024
     }
 }
 

@@ -61,6 +61,8 @@ class InterfaceProxy : BaseObservable, Parcelable {
             notifyPropertyChanged(BR.publicKey)
         }
 
+    private var amneziaSettings: Map<String, String> = emptyMap()
+
     @get:Bindable
     val publicKey: String
         get() = try {
@@ -77,6 +79,12 @@ class InterfaceProxy : BaseObservable, Parcelable {
         listenPort = parcel.readString() ?: ""
         mtu = parcel.readString() ?: ""
         privateKey = parcel.readString() ?: ""
+        val amneziaList = ArrayList<String>()
+        parcel.readStringList(amneziaList)
+        amneziaSettings = amneziaList.mapNotNull { entry ->
+            val separator = entry.indexOf('=')
+            if (separator <= 0) null else entry.substring(0, separator) to entry.substring(separator + 1)
+        }.toMap()
     }
 
     constructor(other: Interface) {
@@ -89,6 +97,7 @@ class InterfaceProxy : BaseObservable, Parcelable {
         mtu = other.mtu.map { it.toString() }.orElse("")
         val keyPair = other.keyPair
         privateKey = keyPair.privateKey.toBase64()
+        amneziaSettings = other.amneziaSettings
     }
 
     constructor()
@@ -112,6 +121,7 @@ class InterfaceProxy : BaseObservable, Parcelable {
         if (listenPort.isNotEmpty()) builder.parseListenPort(listenPort)
         if (mtu.isNotEmpty()) builder.parseMtu(mtu)
         if (privateKey.isNotEmpty()) builder.parsePrivateKey(privateKey)
+        for ((key, value) in amneziaSettings) builder.parseAmneziaSetting(key, value)
         return builder.build()
     }
 
@@ -123,6 +133,7 @@ class InterfaceProxy : BaseObservable, Parcelable {
         dest.writeString(listenPort)
         dest.writeString(mtu)
         dest.writeString(privateKey)
+        dest.writeStringList(amneziaSettings.map { "${it.key}=${it.value}" })
     }
 
     private class InterfaceProxyCreator : Parcelable.Creator<InterfaceProxy> {

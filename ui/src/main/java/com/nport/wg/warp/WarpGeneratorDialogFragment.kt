@@ -144,9 +144,9 @@ class WarpGeneratorDialogFragment : DialogFragment() {
             DPI Bypass: ${if (canBypassDPI) "✅ Yes" else "❌ No"}
             
             $recommendation
-            
+
             Configuration copied to clipboard.
-            Create a new tunnel and paste the config.
+            Use "Import Tunnel from Clipboard" to create a tunnel.
         """.trimIndent()
 
         MaterialAlertDialogBuilder(requireContext())

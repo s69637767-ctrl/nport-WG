@@ -7,8 +7,10 @@ package com.wireguard.config;
 
 import org.junit.Test;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashSet;
@@ -45,5 +47,38 @@ public class ConfigTest {
         assertEquals("Test config has exactly one peer", 1, config.getPeers().size());
         assertEquals("Test config's allowed IPs are 0.0.0.0/0 and ::0/0", config.getPeers().get(0).getAllowedIps(), expectedAllowedIps);
         assertEquals("Test config has one DNS server", 1, config.getInterface().getDnsServers().size());
+    }
+
+    @Test
+    public void warp_and_amnezia_config_parses_and_roundtrips() throws IOException, BadConfigException {
+        final String configText = String.join("\n",
+                "[Interface]",
+                "PrivateKey = TFlmmEUC7V7VtiDYLKsbP5rySTKLIZq1yn8lMqK83wo=",
+                "Address = 172.16.0.2/32",
+                "DNS = 1.1.1.1",
+                "MTU = 1280",
+                "Jc = 3",
+                "Jmin = 50",
+                "Jmax = 1000",
+                "S1 = 15",
+                "S2 = 16",
+                "H1 = 1123615445",
+                "H2 = 1455708525",
+                "H3 = 1923390209",
+                "H4 = 4294967295",
+                "",
+                "[Peer]",
+                "PublicKey = bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=",
+                "AllowedIPs = 0.0.0.0/0",
+                "Endpoint = engage.cloudflareclient.com:2408",
+                "Reserved = 1, 2, 3");
+        final Config parsed = Config.parse(new ByteArrayInputStream(configText.getBytes(StandardCharsets.UTF_8)));
+        assertEquals(Arrays.asList(1, 2, 3), parsed.getPeers().get(0).getReserved());
+        assertEquals(9, parsed.getInterface().getAmneziaSettings().size());
+        assertEquals("4294967295", parsed.getInterface().getAmneziaSettings().get("H4"));
+        final String quick = parsed.toWgQuickString();
+        final Config reparsed = Config.parse(new ByteArrayInputStream(quick.getBytes(StandardCharsets.UTF_8)));
+        assertEquals(quick, reparsed.toWgQuickString());
+        assertTrue(!parsed.toWgUserspaceString().contains("reserved"));
     }
 }

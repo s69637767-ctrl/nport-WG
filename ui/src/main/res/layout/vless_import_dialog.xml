@@ -18,7 +18,7 @@
             android:layout_height="wrap_content"
             android:text="@string/vless_import_title"
             android:textAppearance="?attr/textAppearanceTitleLarge"
-            android:textColor="@color/md_theme_dark_primary"
+            android:textColor="?attr/colorPrimary"
             android:layout_marginBottom="8dp"/>
 
         <TextView
@@ -26,7 +26,7 @@
             android:layout_height="wrap_content"
             android:text="@string/vless_import_from_url"
             android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:textColor="@color/md_theme_dark_onSurfaceVariant"
+            android:textColor="?attr/colorOnSurfaceVariant"
             android:layout_marginBottom="24dp"/>
 
         <!-- Tab Layout -->
@@ -125,7 +125,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:textColor="@color/md_theme_dark_onSurfaceVariant"
+            android:textColor="?attr/colorOnSurfaceVariant"
             android:visibility="gone"/>
 
     </LinearLayout>

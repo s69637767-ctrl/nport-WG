@@ -61,6 +61,8 @@ class PeerProxy : BaseObservable, Parcelable {
             notifyPropertyChanged(BR.publicKey)
         }
 
+    private var reserved: List<Int> = emptyList()
+
     @get:Bindable
     val isAbleToExcludePrivateIps: Boolean
         get() = allowedIpsState == AllowedIpsState.CONTAINS_IPV4_PUBLIC_NETWORKS || allowedIpsState == AllowedIpsState.CONTAINS_IPV4_WILDCARD
@@ -75,6 +77,7 @@ class PeerProxy : BaseObservable, Parcelable {
         persistentKeepalive = parcel.readString() ?: ""
         preSharedKey = parcel.readString() ?: ""
         publicKey = parcel.readString() ?: ""
+        reserved = parcel.createIntArray()?.toList() ?: emptyList()
     }
 
     constructor(other: Peer) {
@@ -83,6 +86,7 @@ class PeerProxy : BaseObservable, Parcelable {
         persistentKeepalive = other.persistentKeepalive.map { it.toString() }.orElse("")
         preSharedKey = other.preSharedKey.map { it.toBase64() }.orElse("")
         publicKey = other.publicKey.toBase64()
+        reserved = other.reserved.toList()
     }
 
     constructor()
@@ -165,6 +169,7 @@ class PeerProxy : BaseObservable, Parcelable {
         if (persistentKeepalive.isNotEmpty()) builder.parsePersistentKeepalive(persistentKeepalive)
         if (preSharedKey.isNotEmpty()) builder.parsePreSharedKey(preSharedKey)
         if (publicKey.isNotEmpty()) builder.parsePublicKey(publicKey)
+        if (reserved.isNotEmpty()) builder.parseReserved(reserved.joinToString(", "))
         return builder.build()
     }
 
@@ -206,6 +211,7 @@ class PeerProxy : BaseObservable, Parcelable {
         dest.writeString(persistentKeepalive)
         dest.writeString(preSharedKey)
         dest.writeString(publicKey)
+        dest.writeIntArray(reserved.toIntArray())
     }
 
     private enum class AllowedIpsState {
