@@ -28,6 +28,7 @@ class WarpGeneratorDialogFragment : DialogFragment() {
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         _binding = WarpGeneratorDialogBinding.inflate(LayoutInflater.from(requireContext()))
 
+        setupTransportRadioGroup()
         setupObfuscationRadioGroup()
         setupGenerateButton()
         observeState()
@@ -35,6 +36,21 @@ class WarpGeneratorDialogFragment : DialogFragment() {
         return MaterialAlertDialogBuilder(requireContext())
             .setView(binding.root)
             .create()
+    }
+
+    private fun setupTransportRadioGroup() {
+        binding.transportGroup.setOnCheckedChangeListener { _, checkedId ->
+            val transport = when (checkedId) {
+                R.id.transportMasque -> WarpTransport.MASQUE_QUIC
+                R.id.transportMasqueH2 -> WarpTransport.MASQUE_H2
+                else -> WarpTransport.WIREGUARD
+            }
+            viewModel.setTransport(transport)
+            val showObfuscation = transport == WarpTransport.WIREGUARD
+            val visibility = if (showObfuscation) View.VISIBLE else View.GONE
+            binding.obfuscationLabel.visibility = visibility
+            binding.obfuscationGroup.visibility = visibility
+        }
     }
 
     private fun setupObfuscationRadioGroup() {
@@ -69,6 +85,15 @@ class WarpGeneratorDialogFragment : DialogFragment() {
                         binding.statusText.visibility = View.VISIBLE
                         binding.statusText.text = getString(R.string.amnezia_warp_generating)
                         binding.generateButton.isEnabled = false
+                    }
+                    is WarpUiState.SuccessMasque -> {
+                        binding.progressBar.visibility = View.GONE
+                        binding.statusText.visibility = View.GONE
+                        binding.generateButton.isEnabled = true
+
+                        val configText = state.configText
+                        copyToClipboard(configText)
+                        showSuccessDialog(configText)
                     }
                     is WarpUiState.Success -> {
                         binding.progressBar.visibility = View.GONE

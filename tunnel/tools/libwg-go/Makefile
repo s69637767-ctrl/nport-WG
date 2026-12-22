@@ -51,7 +51,9 @@ $(BUILDDIR_ESC)/go-$(GO_VERSION)/.prepared: $(GRADLE_USER_HOME)/caches/golang/$(
 	touch "$(BUILDDIR)/go-$(GO_VERSION)/.prepared"'
 
 $(DESTDIR_ESC)/libwg-go.so: export PATH := $(BUILDDIR)/go-$(GO_VERSION)/bin/:$(PATH)
-$(DESTDIR_ESC)/libwg-go.so: $(BUILDDIR_ESC)/go-$(GO_VERSION)/.prepared go.mod
+GO_SOURCES := $(shell find . -name '*.go' -not -path './build/*') go.mod go.sum usque/go.mod usque/go.sum
+
+$(DESTDIR_ESC)/libwg-go.so: $(BUILDDIR_ESC)/go-$(GO_VERSION)/.prepared $(GO_SOURCES)
 	go build -tags linux -ldflags="-X github.com/amnezia-vpn/amneziawg-go/v3/ipc.socketDirectory=/data/data/$(ANDROID_PACKAGE_NAME)/cache/wireguard -buildid=" -v -trimpath -buildvcs=false -o "$@" -buildmode c-shared
 
 .DELETE_ON_ERROR:

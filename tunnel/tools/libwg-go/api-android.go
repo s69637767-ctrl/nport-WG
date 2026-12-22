@@ -229,6 +229,9 @@ func (b *reservedBind) PeekLookAtSocketFd6() (int, error) {
 
 //export wgTurnOn
 func wgTurnOn(interfaceName string, tunFd int32, settings string) int32 {
+	if cfgJSON, ok := masqueFromSettings(settings); ok {
+		return masqueTurnOn(interfaceName, tunFd, cfgJSON)
+	}
 	tag := cstring("WireGuard/GoBackend/" + interfaceName)
 	logger := &device.Logger{
 		Verbosef: AndroidLogger{level: C.ANDROID_LOG_DEBUG, tag: tag}.Printf,
@@ -309,6 +312,10 @@ func wgTurnOn(interfaceName string, tunFd int32, settings string) int32 {
 
 //export wgTurnOff
 func wgTurnOff(tunnelHandle int32) {
+	if tunnelHandle < 0 {
+		masqueTurnOff(tunnelHandle)
+		return
+	}
 	handle, ok := tunnelHandles[tunnelHandle]
 	if !ok {
 		return
@@ -322,6 +329,9 @@ func wgTurnOff(tunnelHandle int32) {
 
 //export wgGetSocketV4
 func wgGetSocketV4(tunnelHandle int32) int32 {
+	if tunnelHandle < 0 {
+		return masqueSocketFd(tunnelHandle, false)
+	}
 	handle, ok := tunnelHandles[tunnelHandle]
 	if !ok {
 		return -1
@@ -339,6 +349,9 @@ func wgGetSocketV4(tunnelHandle int32) int32 {
 
 //export wgGetSocketV6
 func wgGetSocketV6(tunnelHandle int32) int32 {
+	if tunnelHandle < 0 {
+		return masqueSocketFd(tunnelHandle, true)
+	}
 	handle, ok := tunnelHandles[tunnelHandle]
 	if !ok {
 		return -1
@@ -356,6 +369,9 @@ func wgGetSocketV6(tunnelHandle int32) int32 {
 
 //export wgGetConfig
 func wgGetConfig(tunnelHandle int32) *C.char {
+	if tunnelHandle < 0 {
+		return masqueConfigDump(tunnelHandle)
+	}
 	handle, ok := tunnelHandles[tunnelHandle]
 	if !ok {
 		return nil

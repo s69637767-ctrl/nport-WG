@@ -111,6 +111,20 @@ public final class GoBackend implements Backend {
 
     private static native String wgVersion();
 
+    private static native void wgStart(int handle);
+
+    @Nullable private static native String wgMasqueRegister();
+
+    /**
+     * Registers a fresh WARP account for MASQUE mode and returns the config as
+     * JSON, or {@code null} on failure. Requires the native library to be
+     * loaded, i.e. a {@link GoBackend} instance must already exist.
+     */
+    @Nullable
+    public static String masqueRegister() {
+        return wgMasqueRegister();
+    }
+
     /**
      * Method to get the names of running tunnels.
      *
@@ -370,7 +384,8 @@ public final class GoBackend implements Backend {
                 Log.d(TAG, "Go backend " + wgVersion());
                 currentTunnelHandle = wgTurnOn(tunnel.getName(), tun.detachFd(), goConfig);
             }
-            if (currentTunnelHandle < 0)
+            // -1 is the failure sentinel; MASQUE handles are negative (<= -2).
+            if (currentTunnelHandle == -1)
                 throw new BackendException(Reason.GO_ACTIVATION_ERROR_CODE, currentTunnelHandle);
 
             currentTunnel = tunnel;
@@ -378,14 +393,15 @@ public final class GoBackend implements Backend {
 
             final int socketFd4 = wgGetSocketV4(currentTunnelHandle);
             final int socketFd6 = wgGetSocketV6(currentTunnelHandle);
-            final boolean protect4 = service.protect(socketFd4);
-            final boolean protect6 = service.protect(socketFd6);
+            final boolean protect4 = socketFd4 >= 0 && service.protect(socketFd4);
+            final boolean protect6 = socketFd6 >= 0 && service.protect(socketFd6);
             final StringBuilder endpoints = new StringBuilder();
             for (final Peer peer : config.getPeers())
                 endpoints.append(peer.getEndpoint().map(Object::toString).orElse("none")).append(' ');
             Log.i(TAG, "protect socket4=" + socketFd4 + "/" + protect4
                     + " socket6=" + socketFd6 + "/" + protect6
                     + " endpoints=" + endpoints.toString().trim());
+            wgStart(currentTunnelHandle);
             scheduleHandshakeWatchdog(tunnel);
         } else {
             cancelHandshakeWatchdog();

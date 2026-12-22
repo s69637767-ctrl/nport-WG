@@ -290,6 +290,10 @@
 
     <!-- WARP -->
     <string name="amnezia_warp_generator_title">Генератор WARP</string>
+    <string name="warp_transport_label">Транспорт</string>
+    <string name="transport_wireguard">WireGuard + обфускация Amnezia</string>
+    <string name="transport_masque">MASQUE (QUIC, порт 443) — проходит сети, блокирующие WireGuard</string>
+    <string name="transport_masque_h2">MASQUE (HTTP/2, TCP 443) — для сетей, блокирующих UDP</string>
     <string name="select_obfuscation_level">Уровень AmneziaWG (совместимый с WARP)</string>
     <string name="obfuscation_low">Низкий</string>
     <string name="obfuscation_medium">Средний</string>

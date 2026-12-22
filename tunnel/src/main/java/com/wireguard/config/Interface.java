@@ -111,6 +111,9 @@ public final class Interface {
                 case "privatekey":
                     builder.parsePrivateKey(attribute.getValue());
                     break;
+                case "masque":
+                    builder.parseMasqueSetting(attribute.getValue());
+                    break;
                 case "jc":
                 case "jmin":
                 case "jmax":
@@ -432,6 +435,15 @@ public final class Interface {
             } catch (final NumberFormatException e) {
                 throw new BadConfigException(Section.INTERFACE, Location.LISTEN_PORT, listenPort, e);
             }
+        }
+
+        public Builder parseMasqueSetting(final String value) throws BadConfigException {
+            final String trimmed = value.trim();
+            if (trimmed.isEmpty())
+                throw new BadConfigException(Section.INTERFACE, Location.TOP_LEVEL,
+                        Reason.INVALID_VALUE, value);
+            amneziaSettings.put("Masque", trimmed);
+            return this;
         }
 
         public Builder parseAmneziaSetting(final String key, final String value) throws BadConfigException {

@@ -14,6 +14,8 @@ extern int wgGetSocketV4(int handle);
 extern int wgGetSocketV6(int handle);
 extern char *wgGetConfig(int handle);
 extern char *wgVersion();
+extern void wgStart(int handle);
+extern char *wgMasqueRegister();
 
 JNIEXPORT jint JNICALL Java_com_wireguard_android_backend_GoBackend_wgTurnOn(JNIEnv *env, jclass c, jstring ifname, jint tun_fd, jstring settings)
 {
@@ -67,5 +69,20 @@ JNIEXPORT jstring JNICALL Java_com_wireguard_android_backend_GoBackend_wgVersion
 		return NULL;
 	ret = (*env)->NewStringUTF(env, version);
 	free(version);
+	return ret;
+}
+
+JNIEXPORT void JNICALL Java_com_wireguard_android_backend_GoBackend_wgStart(JNIEnv *env, jclass c, jint handle)
+{
+	wgStart(handle);
+}
+
+JNIEXPORT jstring JNICALL Java_com_wireguard_android_backend_GoBackend_wgMasqueRegister(JNIEnv *env, jclass c)
+{
+	char *cfg = wgMasqueRegister();
+	if (!cfg)
+		return NULL;
+	jstring ret = (*env)->NewStringUTF(env, cfg);
+	free(cfg);
 	return ret;
 }
