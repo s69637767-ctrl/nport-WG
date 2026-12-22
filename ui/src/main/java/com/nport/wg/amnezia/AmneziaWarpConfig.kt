@@ -27,6 +27,10 @@ data class AmneziaWarpConfig(
     val H3: Long = 3,
     val H4: Long = 4,
     val I1: String = "",
+    val I2: String = "",
+    val I3: String = "",
+    val I4: String = "",
+    val I5: String = "",
     val reserved: List<Int> = emptyList(),
     val mtu: Int = 1280
 ) {
@@ -50,6 +54,14 @@ data class AmneziaWarpConfig(
             appendLine("H4 = $H4")
             if (I1.isNotEmpty())
                 appendLine("I1 = $I1")
+            if (I2.isNotEmpty())
+                appendLine("I2 = $I2")
+            if (I3.isNotEmpty())
+                appendLine("I3 = $I3")
+            if (I4.isNotEmpty())
+                appendLine("I4 = $I4")
+            if (I5.isNotEmpty())
+                appendLine("I5 = $I5")
             appendLine()
             appendLine("[Peer]")
             appendLine("PublicKey = $publicKey")
@@ -63,6 +75,13 @@ data class AmneziaWarpConfig(
 }
 
 object AmneziaObfuscationPresets {
+    // Fake packets mimicking other protocols, sent before every handshake attempt
+    // so the flow does not start with a recognizable WireGuard packet.
+    private const val NTP_MASK = "<b 0x23><r 47>"
+    private const val STUN_MASK = "<b 0x000100002112a442><r 12>"
+    private const val QUIC_MASK = "<b 0xc30000000108><r 40>"
+    private const val TLS_MASK = "<b 0x1603010040><r 64>"
+
     val LOW = ObfuscationPreset(
         Jc = 1,
         Jmin = 10,
@@ -73,14 +92,20 @@ object AmneziaObfuscationPresets {
         Jc = 3,
         Jmin = 50,
         Jmax = 1000,
-        I1 = dnsQueryMask()
+        I1 = dnsQueryMask(),
+        I2 = NTP_MASK,
+        I3 = STUN_MASK
     )
 
     val HIGH = ObfuscationPreset(
         Jc = 5,
         Jmin = 100,
         Jmax = 2000,
-        I1 = dnsQueryMask()
+        I1 = dnsQueryMask(),
+        I2 = NTP_MASK,
+        I3 = STUN_MASK,
+        I4 = QUIC_MASK,
+        I5 = TLS_MASK
     )
 
     private fun dnsQueryMask(): String {
@@ -121,5 +146,9 @@ data class ObfuscationPreset(
     val H2: Long = 2,
     val H3: Long = 3,
     val H4: Long = 4,
-    val I1: String = ""
+    val I1: String = "",
+    val I2: String = "",
+    val I3: String = "",
+    val I4: String = "",
+    val I5: String = ""
 )

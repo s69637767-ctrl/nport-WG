@@ -43,6 +43,10 @@ class AmneziaWarpGenerator(
             H3 = obfuscationPreset.H3,
             H4 = obfuscationPreset.H4,
             I1 = obfuscationPreset.I1,
+            I2 = obfuscationPreset.I2,
+            I3 = obfuscationPreset.I3,
+            I4 = obfuscationPreset.I4,
+            I5 = obfuscationPreset.I5,
             mtu = baseConfig.mtu
         )
     }
