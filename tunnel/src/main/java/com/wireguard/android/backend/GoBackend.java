@@ -73,9 +73,14 @@ public final class GoBackend implements Backend {
             new Thread(() -> {
                 if (tunnel != currentTunnel || currentTunnelHandle == -1)
                     return;
-                final String dump = wgGetConfig(currentTunnelHandle);
+                final int handle = currentTunnelHandle;
+                final String dump = wgGetConfig(handle);
                 if (dump != null && hasCompletedHandshake(dump))
                     return;
+                // Read the MASQUE status before tearing the session down.
+                String masqueStatus = null;
+                if (handle < 0)
+                    masqueStatus = wgMasqueStatus(handle);
                 Log.w(TAG, "No handshake after " + HANDSHAKE_WATCHDOG_MS / 1000 + "s, disabling tunnel");
                 try {
                     setState(tunnel, State.DOWN, null);
@@ -83,7 +88,11 @@ public final class GoBackend implements Backend {
                     Log.e(TAG, "Failed to disable tunnel after handshake timeout", e);
                     return;
                 }
-                watchdogHandler.post(() -> Toast.makeText(context, R.string.tunnel_handshake_timeout,
+                String message = context.getString(R.string.tunnel_handshake_timeout);
+                if (masqueStatus != null && !masqueStatus.isEmpty() && !"no session".equals(masqueStatus))
+                    message = message + "\n" + masqueStatus;
+                final String toastText = message;
+                watchdogHandler.post(() -> Toast.makeText(context, toastText,
                         Toast.LENGTH_LONG).show());
             }, "HandshakeWatchdog").start();
         };
@@ -112,6 +121,8 @@ public final class GoBackend implements Backend {
     private static native String wgVersion();
 
     private static native void wgStart(int handle);
+
+    @Nullable private static native String wgMasqueStatus(int handle);
 
     @Nullable private static native String wgMasqueRegister();
 
@@ -402,6 +413,8 @@ public final class GoBackend implements Backend {
                     + " socket6=" + socketFd6 + "/" + protect6
                     + " endpoints=" + endpoints.toString().trim());
             wgStart(currentTunnelHandle);
+            if (currentTunnelHandle < 0)
+                scheduleMasqueStatusLogs(currentTunnelHandle);
             scheduleHandshakeWatchdog(tunnel);
         } else {
             cancelHandshakeWatchdog();
@@ -438,6 +451,23 @@ public final class GoBackend implements Backend {
         cancelHandshakeWatchdog();
         watchdogTunnel = tunnel;
         watchdogHandler.postDelayed(watchdogRunnable, HANDSHAKE_WATCHDOG_MS);
+    }
+
+    /**
+     * Emits MASQUE session status every 5s for 30s. These are Java-side INFO
+     * lines, which survive OEM log filtering that drops Go DEBUG output.
+     */
+    private void scheduleMasqueStatusLogs(final int handle) {
+        for (int i = 1; i <= 6; i++) {
+            final int step = i;
+            watchdogHandler.postDelayed(() -> {
+                if (handle == currentTunnelHandle) {
+                    final String status = wgMasqueStatus(handle);
+                    if (status != null)
+                        Log.i(TAG, "masque status: " + status);
+                }
+            }, step * 5000L);
+        }
     }
 
     private void cancelHandshakeWatchdog() {

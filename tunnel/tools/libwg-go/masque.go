@@ -40,7 +40,7 @@ import (
 type androidLogWriter struct{}
 
 func (androidLogWriter) Write(p []byte) (int, error) {
-	AndroidLogger{level: C.ANDROID_LOG_DEBUG, tag: cstring("WireGuard/GoBackend/MASQUE")}.
+	AndroidLogger{level: C.ANDROID_LOG_INFO, tag: cstring("WireGuard/GoBackend/MASQUE")}.
 		Printf("%s", strings.TrimRight(string(p), "\n"))
 	return len(p), nil
 }
@@ -62,6 +62,8 @@ type masqueSession struct {
 	ctx       context.Context
 	cancel    context.CancelFunc
 	connected atomic.Bool
+	phase     atomic.Value // string
+	lastErr   atomic.Value // string
 }
 
 var masqueSessions = map[int32]*masqueSession{}
@@ -86,9 +88,11 @@ func masqueFromSettings(settings string) (string, bool) {
 
 func masqueLogger(interfaceName string) *device.Logger {
 	tag := cstring("WireGuard/GoBackend/" + interfaceName)
+	// Some OEM ROMs (e.g. vivo) drop app DEBUG logs from logcat, so masque
+	// diagnostics are emitted at INFO/WARN to stay visible in the log screen.
 	return &device.Logger{
-		Verbosef: AndroidLogger{level: C.ANDROID_LOG_DEBUG, tag: tag}.Printf,
-		Errorf:   AndroidLogger{level: C.ANDROID_LOG_ERROR, tag: tag}.Printf,
+		Verbosef: AndroidLogger{level: C.ANDROID_LOG_INFO, tag: tag}.Printf,
+		Errorf:   AndroidLogger{level: C.ANDROID_LOG_WARN, tag: tag}.Printf,
 	}
 }
 
@@ -210,6 +214,7 @@ func masqueTurnOn(interfaceName string, tunFd int32, cfgJSON string) int32 {
 	masqueSessions[handle] = sess
 	masqueLock.Unlock()
 
+	sess.setPhase("prepared")
 	log.Verbosef("masque: session prepared (endpoint %s, socket ready for protect)", masqueEndpoint(cfg))
 	return handle
 }
@@ -317,25 +322,30 @@ func wgStart(tunnelHandle int32) {
 func maintainMasque(sess *masqueSession) {
 	log := masqueLogger("MASQUE")
 	cfg := sess.cfg
+	sess.setPhase("connecting")
 
 	privKey, err := cfg.GetEcPrivateKey()
 	if err != nil {
 		log.Errorf("masque: private key: %v", err)
+		sess.setLastError("private key: " + err.Error())
 		return
 	}
 	peerPubKey, err := cfg.GetEcEndpointPublicKey()
 	if err != nil {
 		log.Errorf("masque: endpoint public key: %v", err)
+		sess.setLastError("endpoint public key: " + err.Error())
 		return
 	}
 	cert, err := internal.GenerateCert(privKey, &privKey.PublicKey)
 	if err != nil {
 		log.Errorf("masque: client cert: %v", err)
+		sess.setLastError("client cert: " + err.Error())
 		return
 	}
 	tlsConfig, err := api.PrepareTlsConfig(privKey, peerPubKey, cert, internal.ConnectSNI, false)
 	if err != nil {
 		log.Errorf("masque: tls config: %v", err)
+		sess.setLastError("tls config: " + err.Error())
 		return
 	}
 
@@ -353,6 +363,7 @@ func maintainMasque(sess *masqueSession) {
 		streamConn, err = connectMasqueTCP(sess)
 		if err != nil {
 			log.Errorf("masque: tcp connect: %v", err)
+			sess.setLastError("tcp connect: " + err.Error())
 			return
 		}
 	}
@@ -373,13 +384,38 @@ func maintainMasque(sess *masqueSession) {
 		OnStateChange: func(ok bool) {
 			sess.connected.Store(ok)
 			if ok {
+				sess.setPhase("connected")
+				sess.setLastError("")
 				log.Verbosef("masque: connected")
 			} else {
+				sess.setPhase("disconnected")
 				log.Verbosef("masque: disconnected")
 			}
 		},
 	})
+	sess.setPhase("exited")
 	log.Verbosef("masque: maintenance loop exited")
+}
+
+func (sess *masqueSession) setPhase(p string)     { sess.phase.Store(p) }
+func (sess *masqueSession) setLastError(e string) { sess.lastErr.Store(e) }
+
+func (sess *masqueSession) statusString() string {
+	phase, _ := sess.phase.Load().(string)
+	lastErr, _ := sess.lastErr.Load().(string)
+	return fmt.Sprintf("connected=%t phase=%s lastErr=%s tcpFD=%d",
+		sess.connected.Load(), phase, lastErr, sess.tcpFD)
+}
+
+// wgMasqueStatus returns a one-line session status for Java-side logging.
+//
+//export wgMasqueStatus
+func wgMasqueStatus(tunnelHandle int32) *C.char {
+	sess := masqueLookup(tunnelHandle)
+	if sess == nil {
+		return C.CString("no session")
+	}
+	return C.CString(sess.statusString())
 }
 
 // fdInfo describes what an fd currently points at, for diagnostics.

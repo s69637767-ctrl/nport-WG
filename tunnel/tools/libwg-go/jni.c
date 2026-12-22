@@ -16,6 +16,7 @@ extern char *wgGetConfig(int handle);
 extern char *wgVersion();
 extern void wgStart(int handle);
 extern char *wgMasqueRegister();
+extern char *wgMasqueStatus(int handle);
 
 JNIEXPORT jint JNICALL Java_com_wireguard_android_backend_GoBackend_wgTurnOn(JNIEnv *env, jclass c, jstring ifname, jint tun_fd, jstring settings)
 {
@@ -84,5 +85,15 @@ JNIEXPORT jstring JNICALL Java_com_wireguard_android_backend_GoBackend_wgMasqueR
 		return NULL;
 	jstring ret = (*env)->NewStringUTF(env, cfg);
 	free(cfg);
+	return ret;
+}
+
+JNIEXPORT jstring JNICALL Java_com_wireguard_android_backend_GoBackend_wgMasqueStatus(JNIEnv *env, jclass c, jint handle)
+{
+	char *st = wgMasqueStatus(handle);
+	if (!st)
+		return NULL;
+	jstring ret = (*env)->NewStringUTF(env, st);
+	free(st);
 	return ret;
 }
