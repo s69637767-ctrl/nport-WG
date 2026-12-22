@@ -8,12 +8,16 @@ package com.wireguard.android.backend;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.ParcelFileDescriptor;
 import android.system.OsConstants;
 import android.util.Log;
+import android.widget.Toast;
 
 import com.wireguard.android.backend.BackendException.Reason;
 import com.wireguard.android.backend.Tunnel.State;
+import com.wireguard.android.tunnel.R;
 import com.wireguard.android.util.SharedLibraryLoader;
 import com.wireguard.config.Config;
 import com.wireguard.config.InetEndpoint;
@@ -42,12 +46,16 @@ import androidx.collection.ArraySet;
 public final class GoBackend implements Backend {
     private static final int DNS_RESOLUTION_RETRIES = 10;
     private static final String TAG = "WireGuard/GoBackend";
+    private static final long HANDSHAKE_WATCHDOG_MS = 20_000;
     @Nullable private static AlwaysOnCallback alwaysOnCallback;
     private static CompletableFuture<VpnService> vpnService = new CompletableFuture<>();
     private final Context context;
     @Nullable private Config currentConfig;
     @Nullable private Tunnel currentTunnel;
     private int currentTunnelHandle = -1;
+    private final Handler watchdogHandler = new Handler(Looper.getMainLooper());
+    @Nullable private volatile Tunnel watchdogTunnel;
+    private final Runnable watchdogRunnable;
 
     /**
      * Public constructor for GoBackend.
@@ -57,6 +65,28 @@ public final class GoBackend implements Backend {
     public GoBackend(final Context context) {
         SharedLibraryLoader.loadSharedLibrary(context, "wg-go");
         this.context = context;
+        this.watchdogRunnable = () -> {
+            final Tunnel tunnel = watchdogTunnel;
+            watchdogTunnel = null;
+            if (tunnel == null)
+                return;
+            new Thread(() -> {
+                if (tunnel != currentTunnel || currentTunnelHandle == -1)
+                    return;
+                final String dump = wgGetConfig(currentTunnelHandle);
+                if (dump != null && hasCompletedHandshake(dump))
+                    return;
+                Log.w(TAG, "No handshake after " + HANDSHAKE_WATCHDOG_MS / 1000 + "s, disabling tunnel");
+                try {
+                    setState(tunnel, State.DOWN, null);
+                } catch (final Exception e) {
+                    Log.e(TAG, "Failed to disable tunnel after handshake timeout", e);
+                    return;
+                }
+                watchdogHandler.post(() -> Toast.makeText(context, R.string.tunnel_handshake_timeout,
+                        Toast.LENGTH_LONG).show());
+            }, "HandshakeWatchdog").start();
+        };
     }
 
     /**
@@ -348,7 +378,9 @@ public final class GoBackend implements Backend {
 
             service.protect(wgGetSocketV4(currentTunnelHandle));
             service.protect(wgGetSocketV6(currentTunnelHandle));
+            scheduleHandshakeWatchdog(tunnel);
         } else {
+            cancelHandshakeWatchdog();
             if (currentTunnelHandle == -1) {
                 Log.w(TAG, "Tunnel already down");
                 return;
@@ -364,6 +396,29 @@ public final class GoBackend implements Backend {
         }
 
         tunnel.onStateChange(state);
+    }
+
+    private static boolean hasCompletedHandshake(final String uapiDump) {
+        for (final String line : uapiDump.split("\n")) {
+            if (!line.startsWith("last_handshake_time_sec="))
+                continue;
+            try {
+                if (Long.parseLong(line.substring("last_handshake_time_sec=".length())) > 0)
+                    return true;
+            } catch (final NumberFormatException ignored) { }
+        }
+        return false;
+    }
+
+    private void scheduleHandshakeWatchdog(final Tunnel tunnel) {
+        cancelHandshakeWatchdog();
+        watchdogTunnel = tunnel;
+        watchdogHandler.postDelayed(watchdogRunnable, HANDSHAKE_WATCHDOG_MS);
+    }
+
+    private void cancelHandshakeWatchdog() {
+        watchdogTunnel = null;
+        watchdogHandler.removeCallbacks(watchdogRunnable);
     }
 
     /**
