@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"bytes"
 	"encoding/base64"
 	"encoding/json"
@@ -41,6 +42,60 @@ var apiClient = &http.Client{Timeout: requestTimeout}
 //	if err != nil {
 //	    log.Fatalf("Registration failed: %v", err)
 //	}
+// apiHosts lists WARP API frontends in preference order. Individual networks
+// sometimes block a single hostname, so requests fall back to the next host on
+// transport errors (mirroring the WireGuard client in this app).
+var apiHosts = []string{
+	"https://zero-trust-client.cloudflareclient.com",
+	"https://api.cloudflareclient.com",
+}
+
+// perHostTimeout bounds one host attempt so a blackholed host fails over fast.
+const perHostTimeout = 20 * time.Second
+
+// doAPIRequest performs method+path (e.g. "/reg") against each API host in
+// turn until one of them answers at the transport level.
+func doAPIRequest(method, path string, body []byte, headers map[string]string) (*cancellableResponse, error) {
+	var lastErr error
+	for _, base := range apiHosts {
+		ctx, cancel := context.WithTimeout(context.Background(), perHostTimeout)
+		var reader io.Reader
+		if body != nil {
+			reader = bytes.NewReader(body)
+		}
+		req, err := http.NewRequestWithContext(ctx, method, base+"/"+internal.ApiVersion+path, reader)
+		if err != nil {
+			cancel()
+			lastErr = err
+			continue
+		}
+		for k, v := range headers {
+			req.Header.Set(k, v)
+		}
+		resp, err := apiClient.Do(req)
+		if err != nil {
+			cancel()
+			lastErr = err
+			continue
+		}
+		// Caller owns resp.Body and the context cancel via resp.Body.Close.
+		return &cancellableResponse{Response: resp, cancel: cancel}, nil
+	}
+	return nil, lastErr
+}
+
+// cancellableResponse releases the per-host context when the body is closed.
+type cancellableResponse struct {
+	*http.Response
+	cancel context.CancelFunc
+}
+
+func (r *cancellableResponse) Close() error {
+	err := r.Response.Body.Close()
+	r.cancel()
+	return err
+}
+
 func Register(model, locale, jwt string, acceptTos bool) (*models.AccountData, error) {
 	wgKey, err := internal.GenerateRandomWgPubkey()
 	if err != nil {
@@ -80,20 +135,15 @@ func Register(model, locale, jwt string, acceptTos bool) (*models.AccountData, e
 		return nil, fmt.Errorf("failed to marshal json: %v", err)
 	}
 
-	req, err := http.NewRequest("POST", internal.ApiUrl+"/"+internal.ApiVersion+"/reg", bytes.NewBuffer(jsonData))
-	if err != nil {
-		return nil, fmt.Errorf("failed to create request: %v", err)
-	}
-
+	headers := map[string]string{}
 	for k, v := range internal.Headers {
-		req.Header.Set(k, v)
+		headers[k] = v
 	}
-
 	if jwt != "" {
-		req.Header.Set("CF-Access-Jwt-Assertion", jwt)
+		headers["CF-Access-Jwt-Assertion"] = jwt
 	}
 
-	resp, err := apiClient.Do(req)
+	resp, err := doAPIRequest("POST", "/reg", jsonData, headers)
 	if err != nil {
 		return nil, fmt.Errorf("failed to send request: %v", err)
 	}
@@ -159,17 +209,13 @@ func EnrollKey(deviceId string, deviceToken string, pubKey []byte, deviceName st
 		return nil, fmt.Errorf("failed to marshal json: %v", err)
 	}
 
-	req, err := http.NewRequest("PATCH", internal.ApiUrl+"/"+internal.ApiVersion+"/reg/"+deviceId, bytes.NewBuffer(jsonData))
-	if err != nil {
-		return nil, fmt.Errorf("failed to create request: %v", err)
-	}
-
+	headers := map[string]string{}
 	for k, v := range internal.Headers {
-		req.Header.Set(k, v)
+		headers[k] = v
 	}
-	req.Header.Set("Authorization", "Bearer "+deviceToken)
+	headers["Authorization"] = "Bearer " + deviceToken
 
-	resp, err := apiClient.Do(req)
+	resp, err := doAPIRequest("PATCH", "/reg/"+deviceId, jsonData, headers)
 	if err != nil {
 		return nil, fmt.Errorf("failed to send request: %v", err)
 	}
