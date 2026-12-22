@@ -18,6 +18,7 @@ import (
 	"log"
 	"net"
 	"os"
+	"runtime"
 	"net/http"
 	"strings"
 	"sync"
@@ -124,6 +125,13 @@ func masqueTurnOn(interfaceName string, tunFd int32, cfgJSON string) int32 {
 		return -1
 	}
 
+	// A tunnel torn down just before this one may still have Go finalizers
+	// pending; if one fires after our socket reuses its fd number, the socket
+	// is killed (connect fails with ENOTSOCK). Drain them before allocating
+	// ours; the H2 socket additionally keeps a private duplicate.
+	runtime.GC()
+	time.Sleep(30 * time.Millisecond)
+
 	ctx, cancel := context.WithCancel(context.Background())
 	sess := &masqueSession{
 		cfg:     cfg,
@@ -141,12 +149,20 @@ func masqueTurnOn(interfaceName string, tunFd int32, cfgJSON string) int32 {
 		if !udpIsV4 {
 			domain = unix.AF_INET6
 		}
-		fd, err := unix.Socket(domain, unix.SOCK_STREAM|unix.SOCK_CLOEXEC, 0)
+		rawFD, err := unix.Socket(domain, unix.SOCK_STREAM|unix.SOCK_CLOEXEC, 0)
 		if err != nil {
 			log.Errorf("masque: tcp socket: %v", err)
 			_ = tunDevice.Close()
 			return -1
 		}
+		fd, err := unix.Dup(rawFD)
+		unix.Close(rawFD)
+		if err != nil {
+			log.Errorf("masque: dup socket: %v", err)
+			_ = tunDevice.Close()
+			return -1
+		}
+		unix.CloseOnExec(fd)
 		if err := unix.SetNonblock(fd, true); err != nil {
 			unix.Close(fd)
 			log.Errorf("masque: set nonblock: %v", err)
@@ -154,6 +170,7 @@ func masqueTurnOn(interfaceName string, tunFd int32, cfgJSON string) int32 {
 			return -1
 		}
 		sess.tcpFD = fd
+		log.Verbosef("masque: tcp socket prepared fd=%d", fd)
 	} else {
 		var conn net.PacketConn
 		if udpIsV4 {
@@ -243,7 +260,7 @@ func connectMasqueTCP(sess *masqueSession) (net.Conn, error) {
 		sa = sa6
 	}
 	if err := unix.Connect(fd, sa); err != nil && err != unix.EINPROGRESS {
-		return nil, fmt.Errorf("connect: %w", err)
+		return nil, fmt.Errorf("connect: %w (%s)", err, fdInfo(fd))
 	}
 	pollFds := []unix.PollFd{{Fd: int32(fd), Events: unix.POLLOUT}}
 	for {
@@ -261,10 +278,10 @@ func connectMasqueTCP(sess *masqueSession) (net.Conn, error) {
 	}
 	soErr, err := unix.GetsockoptInt(fd, unix.SOL_SOCKET, unix.SO_ERROR)
 	if err != nil {
-		return nil, fmt.Errorf("getsockopt: %w", err)
+		return nil, fmt.Errorf("getsockopt: %w (%s)", err, fdInfo(fd))
 	}
 	if soErr != 0 {
-		return nil, fmt.Errorf("connect: %v", unix.Errno(soErr))
+		return nil, fmt.Errorf("connect: %v (%s)", unix.Errno(soErr), fdInfo(fd))
 	}
 	f := os.NewFile(uintptr(fd), "masque-h2")
 	conn, err := net.FileConn(f)
@@ -365,6 +382,18 @@ func maintainMasque(sess *masqueSession) {
 	log.Verbosef("masque: maintenance loop exited")
 }
 
+// fdInfo describes what an fd currently points at, for diagnostics.
+func fdInfo(fd int) string {
+	if _, err := unix.FcntlInt(uintptr(fd), unix.F_GETFD, 0); err != nil {
+		return fmt.Sprintf("fd %d: fcntl: %v", fd, err)
+	}
+	link, err := os.Readlink(fmt.Sprintf("/proc/self/fd/%d", fd))
+	if err != nil {
+		return fmt.Sprintf("fd %d: open (link: %v)", fd, err)
+	}
+	return fmt.Sprintf("fd %d -> %s", fd, link)
+}
+
 func masqueLookup(handle int32) *masqueSession {
 	masqueLock.Lock()
 	defer masqueLock.Unlock()
@@ -420,6 +449,7 @@ func masqueTurnOff(handle int32) {
 	if sess == nil {
 		return
 	}
+	masqueLogger("MASQUE").Verbosef("masque: session closed (handle %d)", handle)
 	masqueLock.Lock()
 	delete(masqueSessions, handle)
 	masqueLock.Unlock()

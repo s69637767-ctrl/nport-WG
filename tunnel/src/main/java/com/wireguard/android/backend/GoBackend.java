@@ -471,6 +471,7 @@ public final class GoBackend implements Backend {
 
         @Override
         public void onDestroy() {
+            Log.i(TAG, "VpnService destroyed, owner=" + (owner != null));
             if (owner != null) {
                 final Tunnel tunnel = owner.currentTunnel;
                 if (tunnel != null) {
@@ -498,6 +499,12 @@ public final class GoBackend implements Backend {
                     alwaysOnCallback.alwaysOnTriggered();
             }
             return super.onStartCommand(intent, flags, startId);
+        }
+
+        @Override
+        public void onRevoke() {
+            Log.i(TAG, "VPN revoked by system");
+            super.onRevoke();
         }
 
         public void setOwner(final GoBackend owner) {
