@@ -376,8 +376,16 @@ public final class GoBackend implements Backend {
             currentTunnel = tunnel;
             currentConfig = config;
 
-            service.protect(wgGetSocketV4(currentTunnelHandle));
-            service.protect(wgGetSocketV6(currentTunnelHandle));
+            final int socketFd4 = wgGetSocketV4(currentTunnelHandle);
+            final int socketFd6 = wgGetSocketV6(currentTunnelHandle);
+            final boolean protect4 = service.protect(socketFd4);
+            final boolean protect6 = service.protect(socketFd6);
+            final StringBuilder endpoints = new StringBuilder();
+            for (final Peer peer : config.getPeers())
+                endpoints.append(peer.getEndpoint().map(Object::toString).orElse("none")).append(' ');
+            Log.i(TAG, "protect socket4=" + socketFd4 + "/" + protect4
+                    + " socket6=" + socketFd6 + "/" + protect6
+                    + " endpoints=" + endpoints.toString().trim());
             scheduleHandshakeWatchdog(tunnel);
         } else {
             cancelHandshakeWatchdog();

@@ -247,6 +247,7 @@ func wgTurnOn(interfaceName string, tunFd int32, settings string) int32 {
 	var bind conn.Bind = conn.NewStdNetBind()
 	if reservedCfg != nil {
 		bind = &reservedBind{Bind: bind, cfg: reservedCfg}
+		logger.Verbosef("reserved: %d value(s) configured for WARP", len(reservedCfg.all))
 	}
 	dev := device.NewDevice(tunDevice, bind, logger)
 
