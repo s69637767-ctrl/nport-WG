@@ -28,6 +28,7 @@ import (
 	"github.com/Diniboy1123/usque/api"
 	usqueconfig "github.com/Diniboy1123/usque/config"
 	internal "github.com/Diniboy1123/usque/usqueinternal"
+	"github.com/Diniboy1123/usque/models"
 	"github.com/amnezia-vpn/amneziawg-go/v3/device"
 	"github.com/amnezia-vpn/amneziawg-go/v3/tun"
 	"golang.org/x/sys/unix"
@@ -472,13 +473,27 @@ func wgMasqueRegister() *C.char {
 	log.SetOutput(&androidLogWriter{})
 	log.SetFlags(log.LstdFlags)
 	masqueDiag(lg)
+	// On failure return "error: <reason>" so the UI can show the real cause;
+	// on success the result is the config JSON (which starts with '{').
 	fail := func(format string, args ...interface{}) *C.char {
-		lg.Errorf("register: "+format, args...)
-		return nil
+		msg := fmt.Sprintf(format, args...)
+		lg.Errorf("register: %s", msg)
+		return C.CString("error: " + msg)
 	}
-	account, err := api.Register(internal.DefaultModel, internal.DefaultLocale, "", true)
+	var account *models.AccountData
+	var err error
+	for attempt := 1; attempt <= 2; attempt++ {
+		account, err = api.Register(internal.DefaultModel, internal.DefaultLocale, "", true)
+		if err == nil {
+			break
+		}
+		lg.Errorf("register attempt %d failed: %v", attempt, err)
+		if attempt < 2 {
+			time.Sleep(2 * time.Second)
+		}
+	}
 	if err != nil {
-		return fail("%v", err)
+		return fail("account registration: %v", err)
 	}
 	privKey, pubKey, err := internal.GenerateEcKeyPairFor(internal.KeyTypeMasque)
 	if err != nil {

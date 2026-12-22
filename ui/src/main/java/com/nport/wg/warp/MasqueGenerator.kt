@@ -25,8 +25,13 @@ object MasqueGenerator {
             // before the static native call below.
             getBackend()
 
-            val json = GoBackend.masqueRegister()
-                ?: return@withContext Result.failure(IOException("WARP MASQUE registration failed"))
+            val raw = GoBackend.masqueRegister()
+                ?: return@withContext Result.failure(IOException("WARP MASQUE registration failed (no response)"))
+            if (raw.startsWith("error:")) {
+                return@withContext Result.failure(
+                    IOException(raw.removePrefix("error: ").trim()))
+            }
+            val json = raw
             val obj = JSONObject(json)
             val ipv4 = obj.optString("ipv4")
             if (ipv4.isEmpty())
