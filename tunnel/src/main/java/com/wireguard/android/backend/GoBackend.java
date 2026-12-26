@@ -12,6 +12,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.ParcelFileDescriptor;
 import android.system.OsConstants;
+import android.text.format.DateUtils;
 import android.util.Log;
 import android.widget.Toast;
 
@@ -29,6 +30,7 @@ import com.wireguard.util.NonNullForAll;
 
 import java.net.InetAddress;
 import java.util.Collections;
+import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
@@ -56,6 +58,10 @@ public final class GoBackend implements Backend {
     private final Handler watchdogHandler = new Handler(Looper.getMainLooper());
     @Nullable private volatile Tunnel watchdogTunnel;
     private final Runnable watchdogRunnable;
+    private static final long STATUS_UPDATE_MS = 5_000;
+    private int statusUpdateHandle = Integer.MIN_VALUE;
+    @Nullable private String statusUpdateTunnelName;
+    @Nullable private Runnable statusUpdateRunnable;
 
     /**
      * Public constructor for GoBackend.
@@ -413,11 +419,11 @@ public final class GoBackend implements Backend {
                     + " socket6=" + socketFd6 + "/" + protect6
                     + " endpoints=" + endpoints.toString().trim());
             wgStart(currentTunnelHandle);
-            if (currentTunnelHandle < 0)
-                scheduleMasqueStatusLogs(currentTunnelHandle);
+            scheduleTunnelStatusUpdates(currentTunnelHandle);
             scheduleHandshakeWatchdog(tunnel);
         } else {
             cancelHandshakeWatchdog();
+            cancelTunnelStatusUpdates();
             if (currentTunnelHandle == -1) {
                 Log.w(TAG, "Tunnel already down");
                 return;
@@ -454,20 +460,84 @@ public final class GoBackend implements Backend {
     }
 
     /**
-     * Emits MASQUE session status every 5s for 30s. These are Java-side INFO
-     * lines, which survive OEM log filtering that drops Go DEBUG output.
+     * Publishes a status line every 5s while the tunnel is up: handshake age and byte
+     * counters for WireGuard tunnels, session state for MASQUE. The line is emitted both
+     * to logcat (Java INFO lines survive OEM log filtering that drops Go DEBUG output)
+     * and to {@link TunnelStatus} for display under the tunnel name in the UI.
      */
-    private void scheduleMasqueStatusLogs(final int handle) {
-        for (int i = 1; i <= 6; i++) {
-            final int step = i;
-            watchdogHandler.postDelayed(() -> {
-                if (handle == currentTunnelHandle) {
-                    final String status = wgMasqueStatus(handle);
-                    if (status != null)
-                        Log.i(TAG, "masque status: " + status);
-                }
-            }, step * 5000L);
+    private void scheduleTunnelStatusUpdates(final int handle) {
+        cancelTunnelStatusUpdates();
+        statusUpdateHandle = handle;
+        final Tunnel tunnel = currentTunnel;
+        statusUpdateTunnelName = tunnel != null ? tunnel.getName() : null;
+        statusUpdateRunnable = () -> {
+            final int h = statusUpdateHandle;
+            if (h == Integer.MIN_VALUE || h != currentTunnelHandle)
+                return;
+            final String line = buildStatusLine(h);
+            if (line != null) {
+                Log.i(TAG, "tunnel status: " + line);
+                if (statusUpdateTunnelName != null)
+                    TunnelStatus.publish(statusUpdateTunnelName, line);
+            }
+            watchdogHandler.postDelayed(statusUpdateRunnable, STATUS_UPDATE_MS);
+        };
+        watchdogHandler.postDelayed(statusUpdateRunnable, STATUS_UPDATE_MS);
+    }
+
+    private void cancelTunnelStatusUpdates() {
+        if (statusUpdateRunnable != null)
+            watchdogHandler.removeCallbacks(statusUpdateRunnable);
+        statusUpdateHandle = Integer.MIN_VALUE;
+        if (statusUpdateTunnelName != null) {
+            TunnelStatus.clear(statusUpdateTunnelName);
+            statusUpdateTunnelName = null;
         }
+    }
+
+    /** Builds the human-readable status line for the tunnel list. */
+    @Nullable
+    private String buildStatusLine(final int handle) {
+        if (handle < 0) {
+            final String status = wgMasqueStatus(handle);
+            return status == null ? null : "MASQUE: " + status;
+        }
+        final String dump = wgGetConfig(handle);
+        if (dump == null)
+            return null;
+        long handshakeSec = 0;
+        long rx = 0;
+        long tx = 0;
+        for (final String line : dump.split("\n")) {
+            try {
+                if (line.startsWith("last_handshake_time_sec=")) {
+                    final long sec = Long.parseLong(line.substring(24));
+                    if (sec > handshakeSec)
+                        handshakeSec = sec;
+                } else if (line.startsWith("rx_bytes=")) {
+                    rx += Long.parseLong(line.substring(9));
+                } else if (line.startsWith("tx_bytes=")) {
+                    tx += Long.parseLong(line.substring(10));
+                }
+            } catch (final NumberFormatException ignored) { }
+        }
+        final String handshake = handshakeSec <= 0
+                ? context.getString(R.string.tunnel_status_no_handshake)
+                : DateUtils.getRelativeTimeSpanString(handshakeSec * 1000L,
+                        System.currentTimeMillis(), DateUtils.SECOND_IN_MILLIS,
+                        DateUtils.FORMAT_ABBREV_RELATIVE).toString();
+        return context.getString(R.string.tunnel_status_line, handshake,
+                humanBytes(rx), humanBytes(tx));
+    }
+
+    private static String humanBytes(final long bytes) {
+        if (bytes < 1024L)
+            return bytes + " B";
+        if (bytes < 1024L * 1024)
+            return String.format(Locale.getDefault(), "%.0f KB", bytes / 1024.0);
+        if (bytes < 1024L * 1024 * 1024)
+            return String.format(Locale.getDefault(), "%.1f MB", bytes / 1048576.0);
+        return String.format(Locale.getDefault(), "%.2f GB", bytes / 1073741824.0);
     }
 
     private void cancelHandshakeWatchdog() {

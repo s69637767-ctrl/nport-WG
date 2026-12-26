@@ -4,5 +4,7 @@
   ~ SPDX-License-Identifier: Apache-2.0
   -->
 <resources>
+    <string name="tunnel_status_line">Handshake: %1$s · ↓%2$s ↑%3$s</string>
+    <string name="tunnel_status_no_handshake">none</string>
     <string name="tunnel_handshake_timeout">Could not establish a connection. The tunnel was disabled to restore internet access.</string>
 </resources>

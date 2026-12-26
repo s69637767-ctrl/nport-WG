@@ -4,12 +4,15 @@
  */
 package com.wireguard.android.model
 
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import androidx.databinding.BaseObservable
 import androidx.databinding.Bindable
 import com.wireguard.android.BR
 import com.wireguard.android.backend.Statistics
 import com.wireguard.android.backend.Tunnel
+import com.wireguard.android.backend.TunnelStatus
 import com.wireguard.android.databinding.Keyed
 import com.wireguard.android.util.applicationScope
 import com.wireguard.config.Config
@@ -29,6 +32,30 @@ class ObservableTunnel internal constructor(
     override val key
         get() = name
 
+    private val statusHandler = Handler(Looper.getMainLooper())
+    private val statusSubscriber = TunnelStatus.Subscriber { status ->
+        statusHandler.post { applyStatusLine(status) }
+    }
+
+    init {
+        TunnelStatus.subscribe(name, statusSubscriber)
+    }
+
+    /**
+     * Human-readable status of the running tunnel (handshake age, traffic counters or
+     * MASQUE session state), published by the backend while the tunnel is up.
+     */
+    @get:Bindable
+    var statusLine: String? = null
+        private set
+
+    private fun applyStatusLine(status: String?) {
+        if (statusLine == status)
+            return
+        statusLine = status
+        notifyPropertyChanged(BR.statusLine)
+    }
+
     @Bindable
     override fun getName() = name
 
@@ -40,6 +67,11 @@ class ObservableTunnel internal constructor(
     }
 
     fun onNameChanged(name: String): String {
+        if (name != this.name) {
+            TunnelStatus.unsubscribe(this.name)
+            TunnelStatus.subscribe(name, statusSubscriber)
+            applyStatusLine(null)
+        }
         this.name = name
         notifyPropertyChanged(BR.name)
         return name
@@ -55,7 +87,10 @@ class ObservableTunnel internal constructor(
     }
 
     fun onStateChanged(state: Tunnel.State): Tunnel.State {
-        if (state != Tunnel.State.UP) onStatisticsChanged(null)
+        if (state != Tunnel.State.UP) {
+            onStatisticsChanged(null)
+            applyStatusLine(null)
+        }
         this.state = state
         notifyPropertyChanged(BR.state)
         return state
@@ -137,7 +172,10 @@ class ObservableTunnel internal constructor(
     }
 
 
-    suspend fun deleteAsync() = manager.delete(this)
+    suspend fun deleteAsync() {
+        TunnelStatus.unsubscribe(name)
+        manager.delete(this)
+    }
 
 
     companion object {
