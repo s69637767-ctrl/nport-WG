@@ -179,6 +179,6 @@ class ObservableTunnel internal constructor(
 
 
     companion object {
-        private const val TAG = "WireGuard/ObservableTunnel"
+        private const val TAG = "n!port/ObservableTunnel"
     }
 }

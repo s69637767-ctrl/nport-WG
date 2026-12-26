@@ -337,6 +337,6 @@ class TunnelListFragment : BaseFragment() {
 
     companion object {
         private const val CHECKED_ITEMS = "CHECKED_ITEMS"
-        private const val TAG = "WireGuard/TunnelListFragment"
+        private const val TAG = "n!port/TunnelListFragment"
     }
 }

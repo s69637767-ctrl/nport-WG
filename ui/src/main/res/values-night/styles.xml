@@ -32,9 +32,9 @@
         <item name="colorSurfaceInverse">@color/md_theme_dark_inverseSurface</item>
         <item name="colorPrimaryInverse">@color/md_theme_dark_inversePrimary</item>
 
-        <item name="materialCardViewStyle">@style/WireGuardTheme.MaterialCardView</item>
-        <item name="toolbarStyle">@style/WireGuardTheme.Toolbar</item>
-        <item name="bottomSheetDialogTheme">@style/WireGuardTheme.BottomSheetDialog</item>
+        <item name="materialCardViewStyle">@style/NportTheme.MaterialCardView</item>
+        <item name="toolbarStyle">@style/NportTheme.Toolbar</item>
+        <item name="bottomSheetDialogTheme">@style/NportTheme.BottomSheetDialog</item>
         <item name="android:statusBarColor">?android:colorBackground</item>
         <item name="android:windowLightStatusBar">@bool/light_status_bar</item>
     </style>

@@ -68,7 +68,7 @@ func init() {
 					n--
 				}
 				buf[n] = 0
-				C.__android_log_write(C.ANDROID_LOG_ERROR, cstring("WireGuard/GoBackend/Stacktrace"), (*C.char)(unsafe.Pointer(&buf[0])))
+				C.__android_log_write(C.ANDROID_LOG_ERROR, cstring("n!port/GoBackend/Stacktrace"), (*C.char)(unsafe.Pointer(&buf[0])))
 			}
 		}
 	}()
@@ -232,7 +232,7 @@ func wgTurnOn(interfaceName string, tunFd int32, settings string) int32 {
 	if cfgJSON, ok := masqueFromSettings(settings); ok {
 		return masqueTurnOn(interfaceName, tunFd, cfgJSON)
 	}
-	tag := cstring("WireGuard/GoBackend/" + interfaceName)
+	tag := cstring("n!port/GoBackend/" + interfaceName)
 	logger := &device.Logger{
 		Verbosef: AndroidLogger{level: C.ANDROID_LOG_DEBUG, tag: tag}.Printf,
 		Errorf:   AndroidLogger{level: C.ANDROID_LOG_ERROR, tag: tag}.Printf,

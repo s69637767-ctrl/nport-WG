@@ -196,7 +196,7 @@ class QuickTileService : TileService() {
     }
 
     companion object {
-        private const val TAG = "WireGuard/QuickTileService"
+        private const val TAG = "n!port/QuickTileService"
         var isAdded: Boolean = false
             private set
     }

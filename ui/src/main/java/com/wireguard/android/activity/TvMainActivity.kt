@@ -426,6 +426,6 @@ class TvMainActivity : AppCompatActivity() {
     }
 
     companion object {
-        private const val TAG = "WireGuard/TvMainActivity"
+        private const val TAG = "n!port/TvMainActivity"
     }
 }

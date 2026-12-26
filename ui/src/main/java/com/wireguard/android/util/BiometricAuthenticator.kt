@@ -17,7 +17,7 @@ import com.wireguard.android.R
 
 
 object BiometricAuthenticator {
-    private const val TAG = "WireGuard/BiometricAuthenticator"
+    private const val TAG = "n!port/BiometricAuthenticator"
 
     // Not all devices support strong biometric auth so we're allowing both device credentials as
     // well as weak biometrics.

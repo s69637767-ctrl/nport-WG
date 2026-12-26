@@ -47,7 +47,7 @@ import androidx.collection.ArraySet;
 @NonNullForAll
 public final class GoBackend implements Backend {
     private static final int DNS_RESOLUTION_RETRIES = 10;
-    private static final String TAG = "WireGuard/GoBackend";
+    private static final String TAG = "n!port/GoBackend";
     private static final long HANDSHAKE_WATCHDOG_MS = 20_000;
     @Nullable private static AlwaysOnCallback alwaysOnCallback;
     private static CompletableFuture<VpnService> vpnService = new CompletableFuture<>();

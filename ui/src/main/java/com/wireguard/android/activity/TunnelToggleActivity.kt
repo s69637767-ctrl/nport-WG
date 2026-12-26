@@ -64,6 +64,6 @@ class TunnelToggleActivity : AppCompatActivity() {
     }
 
     companion object {
-        private const val TAG = "WireGuard/TunnelToggleActivity"
+        private const val TAG = "n!port/TunnelToggleActivity"
     }
 }

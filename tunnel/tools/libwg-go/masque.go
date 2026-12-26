@@ -40,7 +40,7 @@ import (
 type androidLogWriter struct{}
 
 func (androidLogWriter) Write(p []byte) (int, error) {
-	AndroidLogger{level: C.ANDROID_LOG_INFO, tag: cstring("WireGuard/GoBackend/MASQUE")}.
+	AndroidLogger{level: C.ANDROID_LOG_INFO, tag: cstring("n!port/GoBackend/MASQUE")}.
 		Printf("%s", strings.TrimRight(string(p), "\n"))
 	return len(p), nil
 }
@@ -87,7 +87,7 @@ func masqueFromSettings(settings string) (string, bool) {
 }
 
 func masqueLogger(interfaceName string) *device.Logger {
-	tag := cstring("WireGuard/GoBackend/" + interfaceName)
+	tag := cstring("n!port/GoBackend/" + interfaceName)
 	// Some OEM ROMs (e.g. vivo) drop app DEBUG logs from logcat, so masque
 	// diagnostics are emitted at INFO/WARN to stay visible in the log screen.
 	return &device.Logger{
