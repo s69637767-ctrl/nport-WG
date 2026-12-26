@@ -9,21 +9,21 @@
 
     <data>
 
-        <import type="com.wireguard.android.backend.Tunnel.State" />
+        <import type="com.nport.wg.backend.Tunnel.State" />
 
-        <import type="com.wireguard.android.util.ClipboardUtils" />
+        <import type="com.nport.wg.util.ClipboardUtils" />
 
         <variable
             name="fragment"
-            type="com.wireguard.android.fragment.TunnelDetailFragment" />
+            type="com.nport.wg.fragment.TunnelDetailFragment" />
 
         <variable
             name="tunnel"
-            type="com.wireguard.android.model.ObservableTunnel" />
+            type="com.nport.wg.model.ObservableTunnel" />
 
         <variable
             name="config"
-            type="com.wireguard.config.Config" />
+            type="com.nport.wg.config.Config" />
     </data>
 
     <ScrollView
@@ -77,7 +77,7 @@
                         android:text="@string/toggle"
                         android:textColor="?attr/colorOnSurfaceVariant" />
 
-                    <com.wireguard.android.widget.ToggleSwitch
+                    <com.nport.wg.widget.ToggleSwitch
                         android:id="@+id/tunnel_switch"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"

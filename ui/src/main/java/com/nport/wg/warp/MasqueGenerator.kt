@@ -1,8 +1,8 @@
 package com.nport.wg.warp
 
 import android.util.Base64
-import com.wireguard.android.Application.Companion.getBackend
-import com.wireguard.android.backend.GoBackend
+import com.nport.wg.Application.Companion.getBackend
+import com.nport.wg.backend.GoBackend
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject

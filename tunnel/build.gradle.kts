@@ -18,7 +18,7 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    namespace = "com.wireguard.android.tunnel"
+    namespace = "com.nport.wg.tunnel"
     defaultConfig {
         minSdk = 24
     }

@@ -10,9 +10,9 @@
 
         <import type="android.view.View" />
 
-        <import type="com.wireguard.android.model.ObservableTunnel" />
+        <import type="com.nport.wg.model.ObservableTunnel" />
 
-        <import type="com.wireguard.android.backend.Tunnel.State" />
+        <import type="com.nport.wg.backend.Tunnel.State" />
 
         <variable
             name="isDeleting"
@@ -28,10 +28,10 @@
 
         <variable
             name="item"
-            type="com.wireguard.android.model.ObservableTunnel" />
+            type="com.nport.wg.model.ObservableTunnel" />
     </data>
 
-    <com.wireguard.android.widget.TvCardView
+    <com.nport.wg.widget.TvCardView
         android:layout_width="225dp"
         android:layout_height="110dp"
         android:layout_margin="8dp"
@@ -80,6 +80,6 @@
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 
-    </com.wireguard.android.widget.TvCardView>
+    </com.nport.wg.widget.TvCardView>
 
 </layout>

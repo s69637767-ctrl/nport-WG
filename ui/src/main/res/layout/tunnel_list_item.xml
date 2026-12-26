@@ -10,13 +10,13 @@
 
         <import type="android.view.View" />
 
-        <import type="com.wireguard.android.model.ObservableTunnel" />
+        <import type="com.nport.wg.model.ObservableTunnel" />
 
-        <import type="com.wireguard.android.backend.Tunnel.State" />
+        <import type="com.nport.wg.backend.Tunnel.State" />
 
         <variable
             name="collection"
-            type="com.wireguard.android.databinding.ObservableKeyedArrayList&lt;String, ObservableTunnel&gt;" />
+            type="com.nport.wg.databinding.ObservableKeyedArrayList&lt;String, ObservableTunnel&gt;" />
 
         <variable
             name="key"
@@ -24,14 +24,14 @@
 
         <variable
             name="item"
-            type="com.wireguard.android.model.ObservableTunnel" />
+            type="com.nport.wg.model.ObservableTunnel" />
 
         <variable
             name="fragment"
-            type="com.wireguard.android.fragment.TunnelListFragment" />
+            type="com.nport.wg.fragment.TunnelListFragment" />
     </data>
 
-    <com.wireguard.android.widget.MultiselectableRelativeLayout
+    <com.nport.wg.widget.MultiselectableRelativeLayout
         android:id="@+id/tunnel_list_item"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -72,7 +72,7 @@
                 tools:text="Handshake: 5 мин назад · ↓1.2 MB ↑340 KB" />
         </LinearLayout>
 
-        <com.wireguard.android.widget.ToggleSwitch
+        <com.nport.wg.widget.ToggleSwitch
             android:id="@+id/tunnel_switch"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -82,5 +82,5 @@
             app:checked="@{item.state == State.UP}"
             app:onBeforeCheckedChanged="@{fragment::setTunnelState}"
             tools:checked="@sample/interface_names.json/names/checked/checked" />
-    </com.wireguard.android.widget.MultiselectableRelativeLayout>
+    </com.nport.wg.widget.MultiselectableRelativeLayout>
 </layout>

@@ -9,11 +9,11 @@
 
     <data>
 
-        <import type="com.wireguard.android.util.ClipboardUtils" />
+        <import type="com.nport.wg.util.ClipboardUtils" />
 
         <variable
             name="item"
-            type="com.wireguard.config.Peer" />
+            type="com.nport.wg.config.Peer" />
     </data>
 
     <com.google.android.material.card.MaterialCardView

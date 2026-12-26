@@ -5,7 +5,7 @@
 <androidx.preference.PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:key="settings">
-    <com.wireguard.android.preference.VersionPreference
+    <com.nport.wg.preference.VersionPreference
         android:icon="@mipmap/ic_launcher"
         android:key="version" />
     <CheckBoxPreference
@@ -15,8 +15,8 @@
         android:summaryOff="@string/restore_on_boot_summary_off"
         android:summaryOn="@string/restore_on_boot_summary_on"
         android:title="@string/restore_on_boot_title" />
-    <com.wireguard.android.preference.ZipExporterPreference android:key="zip_exporter" />
-    <com.wireguard.android.preference.QuickTilePreference
+    <com.nport.wg.preference.ZipExporterPreference android:key="zip_exporter" />
+    <com.nport.wg.preference.QuickTilePreference
         android:key="quick_tile"
         tools:targetApi="33" />
     <Preference
@@ -38,8 +38,8 @@
         android:summaryOff="@string/multiple_tunnels_summary_off"
         android:summaryOn="@string/multiple_tunnels_summary_on"
         android:title="@string/multiple_tunnels_title" />
-    <com.wireguard.android.preference.ToolsInstallerPreference android:key="tools_installer" />
-    <com.wireguard.android.preference.KernelModuleEnablerPreference android:key="kernel_module_enabler" />
+    <com.nport.wg.preference.ToolsInstallerPreference android:key="tools_installer" />
+    <com.nport.wg.preference.KernelModuleEnablerPreference android:key="kernel_module_enabler" />
     <CheckBoxPreference
         android:defaultValue="false"
         android:key="allow_remote_control_intents"
@@ -47,5 +47,5 @@
         android:summaryOff="@string/allow_remote_control_intents_summary_off"
         android:summaryOn="@string/allow_remote_control_intents_summary_on"
         android:title="@string/allow_remote_control_intents_title" />
-    <com.wireguard.android.preference.DonatePreference android:singleLineTitle="false" />
+    <com.nport.wg.preference.DonatePreference android:singleLineTitle="false" />
 </androidx.preference.PreferenceScreen>

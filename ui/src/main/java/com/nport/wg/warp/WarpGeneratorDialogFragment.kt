@@ -12,9 +12,9 @@ import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.wireguard.android.R
-import com.wireguard.android.databinding.WarpGeneratorDialogBinding
-import com.wireguard.android.fragment.ConfigNamingDialogFragment
+import com.nport.wg.R
+import com.nport.wg.databinding.WarpGeneratorDialogBinding
+import com.nport.wg.fragment.ConfigNamingDialogFragment
 import com.nport.wg.amnezia.ObfuscationLevel
 import kotlinx.coroutines.launch
 
